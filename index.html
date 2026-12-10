@@ -2278,7 +2278,185 @@ if (origRenderSongs) {
     }
   };
   attachTimeTracker();
+} const ALL_TIMERS_KEY = 'MY_MUSIC_VAULT_ALL_TIMERS_V1';
+let allPlayerTimers = {};
+let activeTrackInterval = null;
+let awayClockInterval = null;
+let awayElapsedSec = 0;
+let lastFocusedPlayerKey = '';
+
+try {
+  const savedTimers = localStorage.getItem(ALL_TIMERS_KEY);
+  if (savedTimers) {
+    const parsed = JSON.parse(savedTimers);
+    if (parsed && typeof parsed === 'object') allPlayerTimers = parsed;
+  }
+} catch {}
+
+function persistAllTimers() {
+  try {
+    localStorage.setItem(ALL_TIMERS_KEY, JSON.stringify(allPlayerTimers));
+  } catch {}
 }
+
+function formatClock(sec) {
+  const total = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function ensureTimerBadge(container, badgeId) {
+  if (!container) return null;
+  let badge = container.querySelector(`[data-timer-badge="${badgeId}"]`);
+  if (!badge) {
+    badge = document.createElement('div');
+    badge.setAttribute('data-timer-badge', badgeId);
+    badge.style.cssText = 'padding:6px 11px;font-size:12px;color:#a5f3fc;background:rgba(6,182,212,0.08);border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;';
+    container.appendChild(badge);
+  }
+  return badge;
+}
+
+function recordPlayerSeconds(key, label, seconds) {
+  if (!key) return;
+  const safeSec = Math.max(0, Math.floor(Number(seconds) || 0));
+  allPlayerTimers[key] = {
+    label: label || allPlayerTimers[key]?.label || key,
+    seconds: safeSec,
+    updatedAt: Date.now()
+  };
+  persistAllTimers();
+  refreshAllTimerBadges();
+}
+
+function refreshAllTimerBadges() {
+  document.querySelectorAll('.player-box').forEach((box, idx) => {
+    const audioEl = box.querySelector('audio[data-audio-song-id]');
+    const iframeEl = box.querySelector('iframe');
+    let key = '';
+    let label = '';
+
+    if (audioEl) {
+      const sid = audioEl.getAttribute('data-audio-song-id') || `audio-${idx}`;
+      key = `audio:${sid}`;
+      label = audioEl.getAttribute('data-song-title') || 'ไฟล์เสียง';
+    } else if (iframeEl) {
+      const src = iframeEl.getAttribute('src') || '';
+      const type = iframeEl.classList.contains('yt-frame') ? 'YouTube' : (iframeEl.classList.contains('suno-frame') ? 'Suno' : 'Embed');
+      key = `iframe:${type}:${src.split('?')[0] || idx}`;
+      label = type;
+    }
+
+    if (!key) return;
+    const badge = ensureTimerBadge(box, key);
+    if (badge) {
+      const sec = allPlayerTimers[key]?.seconds || 0;
+      badge.innerHTML = `<span>จับเวลา (${label})</span><strong>${formatClock(sec)}</strong>`;
+    }
+  });
+}
+
+function startIframeSessionTimer(key, label) {
+  lastFocusedPlayerKey = key;
+  if (activeTrackInterval) {
+    clearInterval(activeTrackInterval);
+    activeTrackInterval = null;
+  }
+  if (!allPlayerTimers[key]) {
+    recordPlayerSeconds(key, label, 0);
+  }
+  activeTrackInterval = setInterval(() => {
+    if (!document.hidden && lastFocusedPlayerKey === key) {
+      const cur = allPlayerTimers[key]?.seconds || 0;
+      recordPlayerSeconds(key, label, cur + 1);
+    }
+  }, 1000);
+}
+
+function bindAllPlayerTimers() {
+  document.querySelectorAll('audio[data-audio-song-id]').forEach(audioEl => {
+    const sid = audioEl.getAttribute('data-audio-song-id');
+    const key = `audio:${sid}`;
+    const label = audioEl.getAttribute('data-song-title') || 'ไฟล์เสียง';
+
+    if (!audioEl.dataset.allTimerBound) {
+      audioEl.dataset.allTimerBound = '1';
+      audioEl.addEventListener('loadedmetadata', () => {
+        const saved = allPlayerTimers[key]?.seconds || 0;
+        if (saved > 0 && audioEl.duration && saved < audioEl.duration - 1) {
+          try { audioEl.currentTime = saved; } catch {}
+        }
+      });
+      audioEl.addEventListener('timeupdate', () => {
+        if (!audioEl.paused && audioEl.currentTime > 0) {
+          recordPlayerSeconds(key, label, audioEl.currentTime);
+        }
+      });
+      audioEl.addEventListener('ended', () => {
+        recordPlayerSeconds(key, label, 0);
+      });
+    }
+  });
+
+  document.querySelectorAll('.player-box iframe').forEach((iframeEl, idx) => {
+    const src = iframeEl.getAttribute('src') || '';
+    const type = iframeEl.classList.contains('yt-frame') ? 'YouTube' : (iframeEl.classList.contains('suno-frame') ? 'Suno' : 'Embed');
+    const key = `iframe:${type}:${src.split('?')[0] || idx}`;
+
+    if (!iframeEl.dataset.allTimerBound) {
+      iframeEl.dataset.allTimerBound = '1';
+      iframeEl.addEventListener('pointerdown', () => {
+        startIframeSessionTimer(key, type);
+      });
+    }
+  });
+
+  refreshAllTimerBadges();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    awayElapsedSec = 0;
+    if (awayClockInterval) clearInterval(awayClockInterval);
+    awayClockInterval = setInterval(() => {
+      awayElapsedSec += 1;
+    }, 1000);
+  } else {
+    if (awayClockInterval) {
+      clearInterval(awayClockInterval);
+      awayClockInterval = null;
+    }
+    if (lastFocusedPlayerKey && awayElapsedSec > 0) {
+      const prevSec = allPlayerTimers[lastFocusedPlayerKey]?.seconds || 0;
+      recordPlayerSeconds(lastFocusedPlayerKey, allPlayerTimers[lastFocusedPlayerKey]?.label || '', prevSec + awayElapsedSec);
+    }
+    const targetSec = lastFocusedPlayerKey ? (allPlayerTimers[lastFocusedPlayerKey]?.seconds || 0) : 0;
+    document.querySelectorAll('iframe.suno-frame, iframe.yt-frame').forEach(frame => {
+      const curSrc = frame.getAttribute('src') || '';
+      if (!curSrc) return;
+      try {
+        const u = new URL(curSrc);
+        if (targetSec > 0) {
+          u.searchParams.set('t', String(targetSec));
+        }
+        frame.setAttribute('src', u.toString());
+      } catch {}
+    });
+    awayElapsedSec = 0;
+    refreshAllTimerBadges();
+  }
+});
+
+const baseRenderSongs = typeof renderSongs === 'function' ? renderSongs : null;
+if (baseRenderSongs) {
+  renderSongs = function renderSongsWithAllTimers() {
+    baseRenderSongs();
+    bindAllPlayerTimers();
+  };
+}
+
+bindAllPlayerTimers();
   </script>
 </body>
 </html>
