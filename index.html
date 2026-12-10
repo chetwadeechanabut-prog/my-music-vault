@@ -50,7 +50,6 @@
       padding: 20px 16px 80px;
     }
 
-    /* Topbar with decorative accent line */
     .topbar {
       position: relative;
       overflow: hidden;
@@ -107,6 +106,10 @@
       font-size: 0.82rem;
       color: var(--muted);
       margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
     .unlocked-pill {
@@ -129,6 +132,19 @@
       border-radius: 50%;
       background: var(--emerald);
       box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .locked-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
     .actions {
@@ -180,7 +196,6 @@
       color: #fda4af;
     }
 
-    /* Hero banner with geometric + equalizer pattern */
     .hero {
       position: relative;
       overflow: hidden;
@@ -266,7 +281,6 @@
     .owner-only { display: none; }
     body.owner-unlocked .owner-only { display: inline-flex; }
 
-    /* Tabs + Search */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -323,7 +337,6 @@
       box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
     }
 
-    /* Cards with left stripe & corner glow */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
@@ -425,7 +438,6 @@
       border: 1px solid rgba(245, 158, 11, 0.28);
     }
 
-    /* Modals */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -452,6 +464,33 @@
 
     .modal-card h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; }
 
+    .pin-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(7, 9, 17, 0.65);
+      border: 1px dashed rgba(245, 158, 11, 0.35);
+    }
+
+    .pin-box-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--gold-2);
+      margin-bottom: 4px;
+    }
+
+    .pin-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .pin-input {
+      letter-spacing: 0.35em;
+      font-weight: 800;
+      text-align: center;
+    }
+
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 11px; }
     .field label { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
     .field input, .field select {
@@ -463,6 +502,7 @@
 
     .modal-btns {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 14px;
@@ -481,7 +521,7 @@
       </div>
       <div class="actions">
         <button type="button" class="cyan-btn" id="shareBtn">แชร์โปรไฟล์</button>
-        <button type="button" id="ownerToggleBtn">เจ้าของเว็บ</button>
+        <button type="button" id="ownerToggleBtn">เจ้าของไอดี</button>
       </div>
     </header>
 
@@ -495,7 +535,7 @@
         <div class="eq-bars" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
-        <button type="button" class="owner-only" id="openSettingsBtn">ตั้งค่าเจ้าของเว็บ</button>
+        <button type="button" class="owner-only" id="openSettingsBtn">ตั้งค่าไอดี</button>
         <button type="button" class="owner-only" id="backupBtn">สำรองข้อมูล</button>
         <button type="button" class="owner-only gold-btn" id="openAddSongBtn">+ แปะเพลงใหม่</button>
       </div>
@@ -555,21 +595,43 @@
     </div>
   </div>
 
-  <!-- Modal ตั้งค่าเจ้าของเว็บ -->
+  <!-- Modal ตั้งค่าเจ้าของไอดี + ตั้งรหัส PIN 4 หลัก -->
   <div class="modal-bg" id="settingsModal">
     <div class="modal-card">
-      <h2>ตั้งค่าเจ้าของเว็บ</h2>
+      <h2>ตั้งค่าเจ้าของไอดี</h2>
       <form id="settingsForm">
         <div class="field">
-          <label for="profileInput">ชื่อโปรไฟล์</label>
+          <label for="profileInput">ชื่อไอดี / โปรไฟล์</label>
           <input id="profileInput" required />
         </div>
         <div class="field">
           <label for="subtitleInput">คำอธิบายคลังเพลง</label>
           <input id="subtitleInput" />
         </div>
+
+        <div class="pin-box">
+          <div class="pin-box-title">รหัส PIN ล็อกเฉพาะไอดีนี้ (ตัวเลข 4 หลัก)</div>
+          <div class="pin-hint" id="pinCurrentStatus">ไอดีนี้ยังไม่ได้ตั้งรหัส PIN</div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="pinInput">ตั้งหรือเปลี่ยนรหัส PIN 4 หลัก (เว้นว่างหากไม่เปลี่ยน)</label>
+            <input
+              id="pinInput"
+              class="pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="\d{4}"
+              maxlength="4"
+              placeholder="••••"
+              autocomplete="new-password"
+            />
+          </div>
+          <div class="modal-btns" style="margin-top:10px; justify-content:flex-start;">
+            <button type="button" class="danger-btn" id="clearPinBtn">ลบรหัส PIN ของไอดีนี้</button>
+          </div>
+        </div>
+
         <div class="modal-btns">
-          <button type="button" class="danger-btn" id="lockNowBtn">ล็อกกลับ</button>
+          <button type="button" class="danger-btn" id="lockNowBtn">ล็อกไอดีกลับ</button>
           <button type="button" data-close="settingsModal">ปิด</button>
           <button type="submit" class="gold-btn">บันทึกการตั้งค่า</button>
         </div>
@@ -578,9 +640,9 @@
   </div>
 
   <script>
-    const OWNER_PASS = '594411';
     const STORAGE_KEY = 'MY_MUSIC_VAULT_DATA_V1';
-    const UNLOCK_KEY = 'OWNER_UNLOCKED';
+    const PINS_KEY = 'OWNER_PINS_V1';
+    const UNLOCKED_IDS_KEY = 'OWNER_UNLOCKED_PROFILES_V1';
 
     const defaultState = {
       profile: 'sadoday1',
@@ -589,8 +651,14 @@
     };
 
     let state = loadState();
+    let pinsMap = loadPinsMap();
+    let unlockedIds = loadUnlockedIds();
     let currentFilter = 'all';
     let searchQuery = '';
+
+    function getProfileId(name) {
+      return encodeURIComponent((name || defaultState.profile).trim().toLowerCase() || 'default');
+    }
 
     function loadState() {
       try {
@@ -611,31 +679,99 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function isOwnerUnlocked() {
-      return localStorage.getItem(UNLOCK_KEY) === '1';
+    function loadPinsMap() {
+      try {
+        const raw = localStorage.getItem(PINS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
     }
 
-    function setOwnerUnlocked(unlocked) {
-      if (unlocked) {
-        localStorage.setItem(UNLOCK_KEY, '1');
-        document.body.classList.add('owner-unlocked');
-      } else {
-        localStorage.removeItem(UNLOCK_KEY);
-        document.body.classList.remove('owner-unlocked');
+    function savePinsMap() {
+      localStorage.setItem(PINS_KEY, JSON.stringify(pinsMap));
+    }
+
+    function loadUnlockedIds() {
+      try {
+        const raw = localStorage.getItem(UNLOCKED_IDS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
       }
+    }
+
+    function saveUnlockedIds() {
+      localStorage.setItem(UNLOCKED_IDS_KEY, JSON.stringify(unlockedIds));
+    }
+
+    async function hashPin(pin) {
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(pin);
+        const buf = await window.crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < pin.length; i++) {
+        h ^= pin.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fnv1a_' + (h >>> 0).toString(16);
+    }
+
+    function hasPinForCurrentProfile() {
+      const id = getProfileId(state.profile);
+      return Boolean(pinsMap[id]);
+    }
+
+    function isCurrentProfileUnlocked() {
+      const id = getProfileId(state.profile);
+      if (!pinsMap[id]) return true;
+      return unlockedIds.includes(id);
+    }
+
+    function setCurrentProfileUnlocked(unlocked) {
+      const id = getProfileId(state.profile);
+      if (unlocked) {
+        if (!unlockedIds.includes(id)) unlockedIds.push(id);
+      } else {
+        unlockedIds = unlockedIds.filter(item => item !== id);
+      }
+      saveUnlockedIds();
+      applyUnlockUi();
+    }
+
+    function applyUnlockUi() {
+      const activeUnlocked = isCurrentProfileUnlocked();
+      document.body.classList.toggle('owner-unlocked', activeUnlocked);
       renderHeader();
       renderSongs();
     }
 
-    function promptOwnerPassword() {
-      const raw = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ:');
-      if (raw === null) return false;
-      const entered = raw.trim();
-      if (entered === OWNER_PASS) {
-        setOwnerUnlocked(true);
+    async function promptCurrentProfilePin() {
+      const id = getProfileId(state.profile);
+      const expectedHash = pinsMap[id];
+      if (!expectedHash) {
+        setCurrentProfileUnlocked(true);
         return true;
       }
-      alert('รหัสผ่านไม่ถูกต้อง');
+
+      const raw = window.prompt(`กรอกรหัส PIN 4 หลักของไอดี "${state.profile}":`);
+      if (raw === null) return false;
+      const entered = raw.trim();
+      if (!/^\d{4}$/.test(entered)) {
+        alert('กรุณากรอกรหัส PIN เป็นตัวเลข 4 หลัก');
+        return false;
+      }
+
+      const enteredHash = await hashPin(entered);
+      if (enteredHash === expectedHash) {
+        setCurrentProfileUnlocked(true);
+        return true;
+      }
+      alert('รหัส PIN 4 หลักไม่ถูกต้อง');
       return false;
     }
 
@@ -654,11 +790,22 @@
       document.getElementById('avatarLetter').textContent = (clean[0] || 'S').toUpperCase();
       document.getElementById('profileLabel').textContent = 'โปรไฟล์: ' + state.profile;
       document.getElementById('vaultSubtitle').textContent = state.subtitle;
-      const unlocked = isOwnerUnlocked();
-      document.getElementById('ownerStatusText').innerHTML = unlocked
-        ? '<span class="unlocked-pill">ปลดล็อกโหมดเจ้าของเว็บแล้ว</span>'
-        : 'โหมดผู้ชมทั่วไป';
-      document.getElementById('ownerToggleBtn').textContent = unlocked ? 'ล็อกเจ้าของเว็บ' : 'เจ้าของเว็บ';
+
+      const hasPin = hasPinForCurrentProfile();
+      const unlocked = isCurrentProfileUnlocked();
+      const statusEl = document.getElementById('ownerStatusText');
+      const toggleBtn = document.getElementById('ownerToggleBtn');
+
+      if (!hasPin) {
+        statusEl.innerHTML = '<span class="unlocked-pill">โหมดเจ้าของไอดี (ยังไม่ตั้ง PIN)</span>';
+        toggleBtn.textContent = 'ตั้ง PIN ไอดี';
+      } else if (unlocked) {
+        statusEl.innerHTML = '<span class="unlocked-pill">ปลดล็อกไอดีนี้แล้ว</span>';
+        toggleBtn.textContent = 'ล็อกไอดี';
+      } else {
+        statusEl.innerHTML = '<span class="locked-pill">ล็อกด้วย PIN 4 หลัก</span>';
+        toggleBtn.textContent = 'ปลดล็อกไอดี';
+      }
     }
 
     function getPillClass(platform) {
@@ -670,7 +817,7 @@
     function renderSongs() {
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
-      const unlocked = isOwnerUnlocked();
+      const unlocked = isCurrentProfileUnlocked();
 
       document.getElementById('countAll').textContent = state.songs.length;
       document.getElementById('countSuno').textContent = state.songs.filter(s => s.platform === 'Suno AI').length;
@@ -710,12 +857,25 @@
 
       grid.querySelectorAll('[data-delete]').forEach(btn => {
         btn.addEventListener('click', () => {
+          if (!isCurrentProfileUnlocked()) return;
           const id = btn.getAttribute('data-delete');
           state.songs = state.songs.filter(s => s.id !== id);
           saveState();
           renderSongs();
         });
       });
+    }
+
+    function updatePinModalStatus() {
+      const statusEl = document.getElementById('pinCurrentStatus');
+      const clearBtn = document.getElementById('clearPinBtn');
+      if (hasPinForCurrentProfile()) {
+        statusEl.textContent = `ไอดี "${state.profile}" ตั้งรหัส PIN 4 หลักไว้แล้ว`;
+        clearBtn.style.display = 'inline-flex';
+      } else {
+        statusEl.textContent = `ไอดี "${state.profile}" ยังไม่ได้ตั้งรหัส PIN (กรอก 4 หลักด้านล่างเพื่อเริ่มล็อก)`;
+        clearBtn.style.display = 'none';
+      }
     }
 
     function escapeHtml(str) {
@@ -730,33 +890,58 @@
       return escapeHtml(str).replaceAll("'", '&#39;');
     }
 
-    document.getElementById('ownerToggleBtn').addEventListener('click', () => {
-      if (isOwnerUnlocked()) {
-        setOwnerUnlocked(false);
+    document.getElementById('ownerToggleBtn').addEventListener('click', async () => {
+      if (!hasPinForCurrentProfile()) {
+        document.getElementById('profileInput').value = state.profile;
+        document.getElementById('subtitleInput').value = state.subtitle;
+        document.getElementById('pinInput').value = '';
+        updatePinModalStatus();
+        openModal('settingsModal');
+        return;
+      }
+
+      if (isCurrentProfileUnlocked()) {
+        setCurrentProfileUnlocked(false);
       } else {
-        promptOwnerPassword();
+        await promptCurrentProfilePin();
       }
     });
 
-    document.getElementById('openAddSongBtn').addEventListener('click', () => {
-      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+    document.getElementById('openAddSongBtn').addEventListener('click', async () => {
+      if (!isCurrentProfileUnlocked() && !(await promptCurrentProfilePin())) return;
       openModal('addSongModal');
     });
 
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+    document.getElementById('openSettingsBtn').addEventListener('click', async () => {
+      if (!isCurrentProfileUnlocked() && !(await promptCurrentProfilePin())) return;
       document.getElementById('profileInput').value = state.profile;
       document.getElementById('subtitleInput').value = state.subtitle;
+      document.getElementById('pinInput').value = '';
+      updatePinModalStatus();
       openModal('settingsModal');
     });
 
+    document.getElementById('clearPinBtn').addEventListener('click', () => {
+      const id = getProfileId(state.profile);
+      delete pinsMap[id];
+      savePinsMap();
+      setCurrentProfileUnlocked(true);
+      document.getElementById('pinInput').value = '';
+      updatePinModalStatus();
+      alert(`ลบรหัส PIN ของไอดี "${state.profile}" แล้ว`);
+    });
+
     document.getElementById('lockNowBtn').addEventListener('click', () => {
-      setOwnerUnlocked(false);
+      if (!hasPinForCurrentProfile()) {
+        alert('กรุณาตั้งรหัส PIN 4 หลักก่อนกดล็อกไอดี');
+        return;
+      }
+      setCurrentProfileUnlocked(false);
       closeModal('settingsModal');
     });
 
-    document.getElementById('backupBtn').addEventListener('click', () => {
-      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+    document.getElementById('backupBtn').addEventListener('click', async () => {
+      if (!isCurrentProfileUnlocked() && !(await promptCurrentProfilePin())) return;
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -775,9 +960,9 @@
       }
     });
 
-    document.getElementById('addSongForm').addEventListener('submit', (e) => {
+    document.getElementById('addSongForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+      if (!isCurrentProfileUnlocked() && !(await promptCurrentProfilePin())) return;
       const title = document.getElementById('songTitle').value.trim();
       if (!title) return;
       state.songs.unshift({
@@ -794,14 +979,36 @@
       renderSongs();
     });
 
-    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
-      state.profile = document.getElementById('profileInput').value.trim() || defaultState.profile;
+      if (!isCurrentProfileUnlocked() && !(await promptCurrentProfilePin())) return;
+
+      const oldId = getProfileId(state.profile);
+      const nextProfile = document.getElementById('profileInput').value.trim() || defaultState.profile;
+      const nextId = getProfileId(nextProfile);
+      const pinRaw = document.getElementById('pinInput').value.trim();
+
+      if (oldId !== nextId && pinsMap[oldId] && !pinsMap[nextId]) {
+        pinsMap[nextId] = pinsMap[oldId];
+      }
+
+      if (pinRaw) {
+        if (!/^\d{4}$/.test(pinRaw)) {
+          alert('รหัส PIN ต้องเป็นตัวเลข 4 หลักเท่านั้น');
+          return;
+        }
+        pinsMap[nextId] = await hashPin(pinRaw);
+        if (!unlockedIds.includes(nextId)) unlockedIds.push(nextId);
+        saveUnlockedIds();
+      }
+
+      savePinsMap();
+      state.profile = nextProfile;
       state.subtitle = document.getElementById('subtitleInput').value.trim();
       saveState();
+
       closeModal('settingsModal');
-      renderHeader();
+      applyUnlockUi();
     });
 
     document.querySelectorAll('[data-close]').forEach(btn => {
@@ -823,11 +1030,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      if (isOwnerUnlocked()) {
-        document.body.classList.add('owner-unlocked');
-      }
-      renderHeader();
-      renderSongs();
+      applyUnlockUi();
     });
   </script>
 </body>
