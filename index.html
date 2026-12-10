@@ -162,9 +162,6 @@
       color: #86efac;
     }
 
-    .owner-only { display: none !important; }
-    body.is-owner .owner-only { display: inline-flex !important; }
-
     .controls {
       margin-top: 16px;
       display: flex;
@@ -443,17 +440,17 @@
           <h1 id="profileLabel">คลังเพลงของฉัน</h1>
           <p class="sub" id="vaultSubtitle">คลังเพลงโปรดและคอร์ดออนไลน์</p>
           <div class="status-line">
-            <span id="ownerStatusText"><span class="pill-warn">กำลังโหลดสถานะ...</span></span>
+            <span id="ownerStatusText"><span class="pill-warn">พร้อมใช้งาน</span></span>
           </div>
         </div>
       </div>
 
       <div class="actions">
-        <button type="button" class="primary-btn" id="authOpenBtn">ล็อกอิน / สมัครไอดี</button>
+        <button type="button" class="primary-btn" id="openAddSongBtn">+ เพิ่มเพลง</button>
+        <button type="button" id="authOpenBtn">ล็อกอิน / สมัครไอดี</button>
         <button type="button" id="logoutBtn" style="display:none;">ออกจากระบบ</button>
         <button type="button" class="cyan-btn" id="myVaultBtn" style="display:none;">กลับคลังของฉัน</button>
-        <button type="button" class="primary-btn owner-only" id="openAddSongBtn">+ เพิ่มเพลง</button>
-        <button type="button" class="owner-only" id="openSettingsBtn">ตั้งค่าโปรไฟล์</button>
+        <button type="button" id="openSettingsBtn">ตั้งค่าโปรไฟล์</button>
         <button type="button" id="backupBtn">สำรองข้อมูล JSON</button>
         <button type="button" id="shareBtn">คัดลอกลิงก์</button>
         <button type="button" class="auto-on" id="autoPlayToggleBtn">เล่นต่อเนื่อง: เปิด</button>
@@ -474,7 +471,7 @@
     </div>
 
     <main class="grid" id="songGrid"></main>
-    <div class="empty" id="emptyState" style="display:none;">ยังไม่มีเพลงในคลังนี้ ลองกด "+ เพิ่มเพลง" หรือเปลี่ยนตัวกรองดูครับ</div>
+    <div class="empty" id="emptyState" style="display:none;">ยังไม่มีเพลงในคลังนี้ กด "+ เพิ่มเพลง" เพื่อวางลิงก์เพลงได้เลยครับ</div>
   </div>
 
   <!-- Modal: Auth -->
@@ -513,7 +510,7 @@
   <div class="modal-bg" id="addSongModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>เพิ่มเพลงใหม่</h2>
+        <h2>เพิ่มเพลง / วางลิงก์</h2>
         <button type="button" data-close="addSongModal">ปิด</button>
       </div>
       <form id="addSongForm">
@@ -534,7 +531,7 @@
           </select>
         </div>
         <div class="field">
-          <label for="songUrl">ลิงก์เพลง / แผ่นเสียง / ไฟล์เสียง</label>
+          <label for="songUrl">วางลิงก์เพลง / แผ่นเสียง / ไฟล์เสียง</label>
           <input type="url" id="songUrl" placeholder="https://..." />
         </div>
         <div class="field">
@@ -574,12 +571,13 @@
   </div>
 
   <script>
-    // ====== ใส่ค่าจาก Supabase Project Settings > API ตรงนี้ ======
     const SUPABASE_URL = 'https://wsxykzgjjozgoebbwmexp.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndzeHlremdqb3pnb2ViYndtZXhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NzM3NTEsImV4cCI6MjExMjQ0OTc1MX0.b8V0IVfsNvwFZ-piTrGxClv7NqRcJzQWU8mlfk1iZFc';
-    // ============================================================
 
     const AUTO_PLAY_KEY = 'MY_MUSIC_VAULT_AUTOPLAY_V1';
+    const LOCAL_SONGS_KEY = 'MY_MUSIC_VAULT_LOCAL_SONGS_V1';
+    const LOCAL_PROFILE_KEY = 'MY_MUSIC_VAULT_LOCAL_PROFILE_V1';
+
     const isConfigured = !SUPABASE_URL.includes('YOUR_PROJECT_ID') && !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
     const sb = (isConfigured && window.supabase)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -593,6 +591,37 @@
     let autoPlayNext = localStorage.getItem(AUTO_PLAY_KEY) !== '0';
     let currentFilter = 'all';
     let searchQuery = '';
+
+    function loadLocalSongs() {
+      try {
+        const raw = localStorage.getItem(LOCAL_SONGS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalSongs(list) {
+      try {
+        localStorage.setItem(LOCAL_SONGS_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function loadLocalProfile() {
+      try {
+        const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
+        return raw ? JSON.parse(raw) : { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+      } catch {
+        return { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+      }
+    }
+
+    function saveLocalProfile(prof) {
+      try {
+        localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(prof));
+      } catch {}
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -624,32 +653,29 @@
       btn.classList.toggle('auto-on', autoPlayNext);
     }
 
-    function isOwnerOfViewedVault() {
-      return Boolean(currentUser && viewedProfile && currentUser.id === viewedProfile.user_id);
+    function canManageSongs() {
+      if (!currentUser) return true;
+      if (!viewedProfile || !viewedProfile.user_id) return true;
+      return currentUser.id === viewedProfile.user_id;
     }
 
     function updateUiState() {
-      const isOwner = isOwnerOfViewedVault();
-      document.body.classList.toggle('is-owner', isOwner);
-
       const authOpenBtn = document.getElementById('authOpenBtn');
       const logoutBtn = document.getElementById('logoutBtn');
       const myVaultBtn = document.getElementById('myVaultBtn');
       const statusEl = document.getElementById('ownerStatusText');
+      const avatarEl = document.getElementById('avatarLetter');
+      const profileLabelEl = document.getElementById('profileLabel');
+      const subtitleEl = document.getElementById('vaultSubtitle');
 
-      if (!isConfigured) {
-        if (statusEl) {
-          statusEl.innerHTML = '<span class="pill-warn">ยังไม่ได้ใส่ SUPABASE_URL และ ANON_KEY ในโค้ด</span>';
-        }
-        return;
+      if (!viewedProfile) {
+        viewedProfile = loadLocalProfile();
       }
 
-      if (!sb) {
-        if (statusEl) {
-          statusEl.innerHTML = '<span class="pill-warn">โหลดไลบรารี Supabase ไม่สำเร็จ</span>';
-        }
-        return;
-      }
+      const clean = (viewedProfile.username || 'M').trim();
+      if (avatarEl) avatarEl.textContent = (clean[0] || 'M').toUpperCase();
+      if (profileLabelEl) profileLabelEl.textContent = 'คลังเพลงของ: ' + (viewedProfile.username || 'ฉัน');
+      if (subtitleEl) subtitleEl.textContent = viewedProfile.subtitle || 'คลังเพลงโปรดออนไลน์';
 
       if (authOpenBtn && logoutBtn) {
         if (currentUser) {
@@ -661,23 +687,8 @@
         }
       }
 
-      const avatarEl = document.getElementById('avatarLetter');
-      const profileLabelEl = document.getElementById('profileLabel');
-      const subtitleEl = document.getElementById('vaultSubtitle');
-
-      if (viewedProfile) {
-        const clean = (viewedProfile.username || 'M').trim();
-        if (avatarEl) avatarEl.textContent = (clean[0] || 'M').toUpperCase();
-        if (profileLabelEl) profileLabelEl.textContent = 'คลังเพลงของ: ' + viewedProfile.username;
-        if (subtitleEl) subtitleEl.textContent = viewedProfile.subtitle || 'คลังเพลงโปรดออนไลน์';
-      } else {
-        if (avatarEl) avatarEl.textContent = 'M';
-        if (profileLabelEl) profileLabelEl.textContent = 'ยังไม่ได้เลือกคลังเพลง';
-        if (subtitleEl) subtitleEl.textContent = 'ล็อกอินหรือเปิดลิงก์โปรไฟล์เพื่อฟังเพลง';
-      }
-
       if (myVaultBtn) {
-        if (currentUser && myProfile && viewedProfile && currentUser.id !== viewedProfile.user_id) {
+        if (currentUser && myProfile && viewedProfile.user_id && currentUser.id !== viewedProfile.user_id) {
           myVaultBtn.style.display = 'inline-flex';
         } else {
           myVaultBtn.style.display = 'none';
@@ -685,14 +696,12 @@
       }
 
       if (statusEl) {
-        if (isOwner) {
-          statusEl.innerHTML = `<span class="pill-ok">ล็อกอินแล้ว (${escapeHtml(currentUser.email)}) • ซิงก์คลาวด์</span>`;
-        } else if (currentUser) {
-          statusEl.innerHTML = `<span class="pill-warn">กำลังดูคลังของ ${escapeHtml(viewedProfile?.username || '')}</span>`;
-        } else if (viewedProfile) {
-          statusEl.innerHTML = '<span class="pill-warn">โหมดผู้ชม (ล็อกอินเพื่อจัดการคลังของคุณ)</span>';
+        if (currentUser && (!viewedProfile.user_id || currentUser.id === viewedProfile.user_id)) {
+          statusEl.innerHTML = `<span class="pill-ok">ล็อกอินแล้ว (${escapeHtml(currentUser.email)})</span>`;
+        } else if (currentUser && viewedProfile.user_id) {
+          statusEl.innerHTML = `<span class="pill-warn">กำลังดูคลังของ ${escapeHtml(viewedProfile.username || '')}</span>`;
         } else {
-          statusEl.innerHTML = '<span class="pill-warn">กด "ล็อกอิน / สมัครไอดี" เพื่อเริ่มใช้งาน</span>';
+          statusEl.innerHTML = '<span class="pill-ok">เพิ่มเพลง/วางลิงก์ได้ทันที</span>';
         }
       }
 
@@ -700,98 +709,105 @@
     }
 
     async function ensureMyProfile(user, preferredUsername) {
-      const { data: existing } = await sb
-        .from('profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (existing) return existing;
-
-      const baseName = (preferredUsername || user.email.split('@')[0] || 'user')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '') || 'user';
-      const fallbackName = `${baseName}_${user.id.slice(0, 4)}`;
-
-      let { data: created, error } = await sb
-        .from('profiles')
-        .insert({ user_id: user.id, username: baseName })
-        .select()
-        .single();
-
-      if (error) {
-        const retry = await sb
+      if (!sb || !user) return loadLocalProfile();
+      try {
+        const { data: existing } = await sb
           .from('profiles')
-          .insert({ user_id: user.id, username: fallbackName })
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (existing) return existing;
+
+        const baseName = (preferredUsername || user.email.split('@')[0] || 'user')
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, '') || 'user';
+        const fallbackName = `${baseName}_${user.id.slice(0, 4)}`;
+
+        let { data: created, error } = await sb
+          .from('profiles')
+          .insert({ user_id: user.id, username: baseName })
           .select()
           .single();
-        created = retry.data;
+
+        if (error) {
+          const retry = await sb
+            .from('profiles')
+            .insert({ user_id: user.id, username: fallbackName })
+            .select()
+            .single();
+          created = retry.data;
+        }
+        return created || loadLocalProfile();
+      } catch {
+        return loadLocalProfile();
       }
-      return created;
     }
 
     async function loadVaultByProfile(profileRow) {
-      viewedProfile = profileRow;
-      if (!profileRow) {
-        songs = [];
-        updateUiState();
-        return;
+      viewedProfile = profileRow || loadLocalProfile();
+      const localList = loadLocalSongs();
+
+      if (viewedProfile && viewedProfile.username) {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('u', viewedProfile.username);
+          window.history.replaceState({}, '', url.toString());
+        } catch {}
       }
 
-      const url = new URL(window.location.href);
-      url.searchParams.set('u', profileRow.username);
-      window.history.replaceState({}, '', url.toString());
+      if (sb && viewedProfile && viewedProfile.user_id) {
+        try {
+          const { data, error } = await sb
+            .from('songs')
+            .select('*')
+            .eq('user_id', viewedProfile.user_id)
+            .order('created_at', { ascending: false });
 
-      const { data, error } = await sb
-        .from('songs')
-        .select('*')
-        .eq('user_id', profileRow.user_id)
-        .order('created_at', { ascending: false });
+          if (!error && Array.isArray(data) && data.length > 0) {
+            songs = data;
+            updateUiState();
+            return;
+          }
+        } catch {}
+      }
 
-      songs = !error && Array.isArray(data) ? data : [];
+      songs = localList;
       updateUiState();
     }
 
     async function bootstrapApp() {
-      if (!sb) {
-        updateUiState();
-        return;
-      }
+      songs = loadLocalSongs();
+      viewedProfile = loadLocalProfile();
+      updateUiState();
 
-      const { data: sessionData } = await sb.auth.getSession();
-      currentUser = sessionData?.session?.user || null;
+      if (!sb) return;
 
-      if (currentUser) {
-        myProfile = await ensureMyProfile(currentUser);
-      }
+      try {
+        const { data: sessionData } = await sb.auth.getSession();
+        currentUser = sessionData?.session?.user || null;
 
-      const params = new URLSearchParams(window.location.search);
-      const requestedUsername = params.get('u');
-
-      if (requestedUsername) {
-        const { data: targetProfile } = await sb
-          .from('profiles')
-          .select('*')
-          .eq('username', requestedUsername)
-          .maybeSingle();
-
-        if (targetProfile) {
-          await loadVaultByProfile(targetProfile);
+        if (currentUser) {
+          myProfile = await ensureMyProfile(currentUser);
+          await loadVaultByProfile(myProfile);
           return;
         }
-      }
 
-      if (myProfile) {
-        await loadVaultByProfile(myProfile);
-      } else {
-        const { data: firstProfile } = await sb
-          .from('profiles')
-          .select('*')
-          .order('created_at', { ascending: true })
-          .limit(1)
-          .maybeSingle();
-        await loadVaultByProfile(firstProfile || null);
-      }
+        const params = new URLSearchParams(window.location.search);
+        const requestedUsername = params.get('u');
+        if (requestedUsername) {
+          const { data: targetProfile } = await sb
+            .from('profiles')
+            .select('*')
+            .eq('username', requestedUsername)
+            .maybeSingle();
+
+          if (targetProfile) {
+            await loadVaultByProfile(targetProfile);
+            return;
+          }
+        }
+      } catch {}
     }
 
     function parseSafeUrl(rawUrl) {
@@ -962,7 +978,7 @@
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
       if (!grid || !empty) return;
-      const isOwner = isOwnerOfViewedVault();
+      const allowManage = canManageSongs();
 
       const enriched = songs.map(song => {
         const safeUrl = parseSafeUrl(song.url);
@@ -1005,7 +1021,7 @@
           ${renderPlayerHtml(song.url, song.id)}
           <div class="card-foot">
             ${safeUrl ? `<a href="${escapeAttr(safeUrl.toString())}" target="_blank" rel="noopener noreferrer"><button type="button" class="cyan-btn">${escapeHtml(getOpenButtonLabel(platform))}</button></a>` : ''}
-            ${isOwner ? `<button type="button" class="danger-btn" data-delete-id="${escapeAttr(song.id)}">ลบเพลง</button>` : ''}
+            ${allowManage ? `<button type="button" class="danger-btn" data-delete-id="${escapeAttr(song.id)}">ลบเพลง</button>` : ''}
           </div>
         `;
         grid.appendChild(card);
@@ -1014,11 +1030,14 @@
       grid.querySelectorAll('button[data-delete-id]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-delete-id');
-          if (!id || !isOwnerOfViewedVault() || !sb) return;
-          const { error } = await sb.from('songs').delete().eq('id', id).eq('user_id', currentUser.id);
-          if (!error) {
-            songs = songs.filter(s => s.id !== id);
-            renderSongs();
+          if (!id || !canManageSongs()) return;
+          songs = songs.filter(s => String(s.id) !== String(id));
+          saveLocalSongs(songs);
+          renderSongs();
+          if (sb && currentUser) {
+            try {
+              await sb.from('songs').delete().eq('id', id).eq('user_id', currentUser.id);
+            } catch {}
           }
         });
       });
@@ -1064,35 +1083,43 @@
     if (authForm) {
       authForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!sb) return;
         const email = document.getElementById('authEmail').value.trim();
         const password = document.getElementById('authPassword').value;
         const preferredUsername = document.getElementById('regUsername')?.value.trim() || '';
 
-        if (authMode === 'register') {
-          const { data, error } = await sb.auth.signUp({ email, password });
-          if (error) {
-            alert(error.message);
-            return;
-          }
-          if (data?.user) {
+        if (!sb) {
+          alert('ไม่สามารถเชื่อมต่อระบบล็อกอินออนไลน์ได้ แต่ยังเพิ่มเพลงและวางลิงก์ใช้งานในเครื่องได้ตามปกติครับ');
+          return;
+        }
+
+        try {
+          if (authMode === 'register') {
+            const { data, error } = await sb.auth.signUp({ email, password });
+            if (error) {
+              alert('สมัครไม่สำเร็จ: ' + error.message);
+              return;
+            }
+            if (data?.user) {
+              currentUser = data.user;
+              myProfile = await ensureMyProfile(currentUser, preferredUsername);
+              closeModal('authModal');
+              await loadVaultByProfile(myProfile);
+            } else {
+              alert('สมัครแล้ว ลองกดเข้าสู่ระบบได้เลยครับ');
+            }
+          } else {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) {
+              alert('ล็อกอินไม่สำเร็จ: ' + error.message);
+              return;
+            }
             currentUser = data.user;
             myProfile = await ensureMyProfile(currentUser, preferredUsername);
             closeModal('authModal');
             await loadVaultByProfile(myProfile);
-          } else {
-            alert('สมัครแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันตัวตน');
           }
-        } else {
-          const { data, error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) {
-            alert(error.message);
-            return;
-          }
-          currentUser = data.user;
-          myProfile = await ensureMyProfile(currentUser);
-          closeModal('authModal');
-          await loadVaultByProfile(myProfile);
+        } catch {
+          alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ชั่วคราว สามารถกด "+ เพิ่มเพลง" เพื่อวางลิงก์ใช้งานได้ทันทีครับ');
         }
       });
     }
@@ -1100,8 +1127,9 @@
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async () => {
-        if (!sb) return;
-        await sb.auth.signOut();
+        if (sb) {
+          try { await sb.auth.signOut(); } catch {}
+        }
         currentUser = null;
         myProfile = null;
         updateUiState();
@@ -1117,43 +1145,57 @@
 
     const openAddSongBtn = document.getElementById('openAddSongBtn');
     if (openAddSongBtn) {
-      openAddSongBtn.addEventListener('click', () => {
-        if (!isOwnerOfViewedVault()) return;
-        openModal('addSongModal');
-      });
+      openAddSongBtn.addEventListener('click', () => openModal('addSongModal'));
     }
 
     const addSongForm = document.getElementById('addSongForm');
     if (addSongForm) {
       addSongForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!isOwnerOfViewedVault() || !sb) return;
-        const payload = {
-          user_id: currentUser.id,
+        const newSong = {
+          id: String(Date.now()),
+          user_id: currentUser?.id || null,
           title: document.getElementById('songTitle').value.trim(),
           artist: document.getElementById('songArtist').value.trim(),
           platform: document.getElementById('songPlatform').value,
           chord: document.getElementById('songChord').value.trim(),
-          url: document.getElementById('songUrl').value.trim()
+          url: document.getElementById('songUrl').value.trim(),
+          created_at: new Date().toISOString()
         };
-        const { data, error } = await sb.from('songs').insert(payload).select().single();
-        if (error) {
-          alert(error.message);
-          return;
-        }
-        songs.unshift(data);
+
+        songs.unshift(newSong);
+        saveLocalSongs(songs);
         e.target.reset();
         closeModal('addSongModal');
         renderSongs();
+
+        if (sb && currentUser) {
+          try {
+            const payload = {
+              user_id: currentUser.id,
+              title: newSong.title,
+              artist: newSong.artist,
+              platform: newSong.platform,
+              chord: newSong.chord,
+              url: newSong.url
+            };
+            const { data, error } = await sb.from('songs').insert(payload).select().single();
+            if (!error && data) {
+              songs[0] = data;
+              saveLocalSongs(songs);
+              renderSongs();
+            }
+          } catch {}
+        }
       });
     }
 
     const openSettingsBtn = document.getElementById('openSettingsBtn');
     if (openSettingsBtn) {
       openSettingsBtn.addEventListener('click', () => {
-        if (!isOwnerOfViewedVault() || !viewedProfile) return;
-        document.getElementById('profileUsernameInput').value = viewedProfile.username || '';
-        document.getElementById('profileSubtitleInput').value = viewedProfile.subtitle || '';
+        const prof = viewedProfile || loadLocalProfile();
+        document.getElementById('profileUsernameInput').value = prof.username || '';
+        document.getElementById('profileSubtitleInput').value = prof.subtitle || '';
         openModal('settingsModal');
       });
     }
@@ -1162,23 +1204,30 @@
     if (settingsForm) {
       settingsForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!isOwnerOfViewedVault() || !viewedProfile || !sb) return;
         const username = document.getElementById('profileUsernameInput').value.trim();
         const subtitle = document.getElementById('profileSubtitleInput').value.trim();
-        const { data, error } = await sb
-          .from('profiles')
-          .update({ username, subtitle })
-          .eq('user_id', currentUser.id)
-          .select()
-          .single();
-        if (error) {
-          alert(error.message);
-          return;
-        }
-        myProfile = data;
-        viewedProfile = data;
+        const updatedLocal = { ...(viewedProfile || loadLocalProfile()), username, subtitle };
+        viewedProfile = updatedLocal;
+        saveLocalProfile(updatedLocal);
         closeModal('settingsModal');
-        await loadVaultByProfile(data);
+        updateUiState();
+
+        if (sb && currentUser) {
+          try {
+            const { data, error } = await sb
+              .from('profiles')
+              .update({ username, subtitle })
+              .eq('user_id', currentUser.id)
+              .select()
+              .single();
+            if (!error && data) {
+              myProfile = data;
+              viewedProfile = data;
+              saveLocalProfile(data);
+              updateUiState();
+            }
+          } catch {}
+        }
       });
     }
 
