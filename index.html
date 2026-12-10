@@ -3,409 +3,346 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Music Vault - คลังเพลง</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <title>My Music Vault • คลังเพลงและคอร์ดออนไลน์</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #070911;
-      --surface: rgba(16, 22, 38, 0.86);
-      --surface-2: rgba(24, 33, 56, 0.94);
-      --ink: #f8fafc;
-      --muted: #94a3b8;
-      --gold: #f59e0b;
-      --gold-2: #fde047;
-      --violet: #a855f7;
-      --cyan: #22d3ee;
-      --emerald: #10b981;
-      --rose: #f43f5e;
-      --line: rgba(255, 255, 255, 0.11);
-      --line-bright: rgba(255, 255, 255, 0.24);
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #131f36;
+      --text: #eef4ff;
+      --muted: #93a4c3;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --suno: #c084fc;
+      --yt: #ff4d6d;
+      --sp: #22c55e;
+      --radius: 18px;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(124, 92, 255, 0.22), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.15), transparent 34%),
+        var(--bg);
+      color: var(--text);
       min-height: 100vh;
-      font-family: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, sans-serif;
-      color: var(--ink);
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 10% 8%, rgba(245, 158, 11, 0.2), transparent 36%),
-        radial-gradient(circle at 90% 12%, rgba(168, 85, 247, 0.18), transparent 38%),
-        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-      background-size: auto, auto, 28px 28px, 28px 28px;
-      line-height: 1.5;
-      overflow-x: hidden;
     }
 
-    .container {
-      max-width: 1120px;
+    .wrap {
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 16px 14px 64px;
+      padding: 20px 16px 64px;
     }
 
     .topbar {
-      position: relative;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
-      background: var(--surface);
-      backdrop-filter: blur(12px);
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(14, 22, 38, 0.9);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: 22px;
+      padding: 16px 18px;
+      backdrop-filter: blur(10px);
     }
 
-    .topbar::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      border-radius: 16px 16px 0 0;
-      background: linear-gradient(90deg, var(--gold), var(--violet), var(--cyan), var(--emerald));
-    }
-
-    .profile-wrap {
+    .brand-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
-    .badge-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 1rem;
-      color: #090d16;
-      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+      font-size: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #07101f;
       flex-shrink: 0;
     }
 
-    .profile-name { font-weight: 800; font-size: 0.96rem; }
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 28px);
+      line-height: 1.2;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
 
     .status-line {
-      font-size: 0.78rem;
+      margin-top: 6px;
+      font-size: 12px;
       color: var(--muted);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
-    .unlocked-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 9px;
+    .pill-ok {
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.38);
+      font-size: 11px;
     }
 
-    .locked-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
+    .pill-warn {
       color: #fde68a;
       background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
     }
 
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
-    }
-
-    button, input, select, textarea {
-      font: inherit;
-      color: var(--ink);
     }
 
     button {
-      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.84rem;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease;
+      transition: 0.15s ease;
     }
 
     button:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: var(--line-bright);
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.24);
     }
 
-    button.gold-btn {
-      background: linear-gradient(135deg, var(--gold-2), var(--gold));
-      color: #090d16;
-      font-weight: 800;
-      border: none;
+    .primary-btn {
+      background: linear-gradient(135deg, var(--accent), #5d3df2);
+      border-color: transparent;
+      color: #fff;
     }
 
-    button.cyan-btn {
-      background: rgba(34, 211, 238, 0.15);
-      border-color: rgba(34, 211, 238, 0.38);
+    .cyan-btn {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.35);
       color: #a5f3fc;
     }
 
-    button.danger-btn {
-      background: rgba(244, 63, 94, 0.14);
-      border-color: rgba(244, 63, 94, 0.36);
-      color: #fda4af;
+    .danger-btn {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
     }
 
-    button.auto-on {
-      background: rgba(16, 185, 129, 0.2);
-      border-color: rgba(16, 185, 129, 0.5);
-      color: #6ee7b7;
+    .auto-on {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.42);
+      color: #86efac;
     }
 
-    .hero {
+    .owner-only { display: none !important; }
+    body.is-owner .owner-only { display: inline-flex !important; }
+
+    .controls {
+      margin-top: 16px;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      padding: 18px 20px;
-      margin-bottom: 14px;
-      border-radius: 18px;
-      border: 1px solid var(--line);
-      background:
-        repeating-linear-gradient(
-          -45deg,
-          rgba(255, 255, 255, 0.018) 0px,
-          rgba(255, 255, 255, 0.018) 2px,
-          transparent 2px,
-          transparent 12px
-        ),
-        linear-gradient(125deg, rgba(245, 158, 11, 0.15), rgba(15, 23, 42, 0.9) 50%, rgba(168, 85, 247, 0.15));
-    }
-
-    .hero h1 {
-      margin: 0 0 4px;
-      font-size: clamp(1.35rem, 2.5vw, 1.75rem);
-      font-weight: 800;
-      background: linear-gradient(90deg, #ffffff 0%, #fde68a 60%, #c4b5fd 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hero p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    .eq-bars {
-      display: flex;
-      align-items: flex-end;
-      gap: 4px;
-      height: 28px;
-      padding: 6px 10px;
-      border-radius: 10px;
-      background: rgba(7, 9, 17, 0.7);
-      border: 1px solid var(--line);
-    }
-
-    .eq-bars span {
-      width: 3.5px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, var(--cyan), var(--violet), var(--gold));
-    }
-    .eq-bars span:nth-child(1) { height: 35%; }
-    .eq-bars span:nth-child(2) { height: 75%; }
-    .eq-bars span:nth-child(3) { height: 50%; }
-    .eq-bars span:nth-child(4) { height: 95%; }
-    .eq-bars span:nth-child(5) { height: 60%; }
-    .eq-bars span:nth-child(6) { height: 85%; }
-    .eq-bars span:nth-child(7) { height: 40%; }
-
-    .owner-only { display: none; }
-    body.owner-unlocked .owner-only { display: inline-flex; }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-
-    .toolbar-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      flex: 1 1 260px;
-      justify-content: flex-end;
+      gap: 12px;
     }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
-      padding: 4px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-    }
-
-    .tabs button {
-      background: transparent;
-      border-color: transparent;
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.82rem;
+      gap: 8px;
     }
 
     .tabs button.active {
-      background: linear-gradient(135deg, var(--gold-2), var(--gold));
-      color: #090d16;
-      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101e;
+      border-color: transparent;
     }
 
     .search-box {
-      flex: 1 1 200px;
-      max-width: 300px;
-      background: var(--surface);
+      flex: 1;
+      min-width: 220px;
+      max-width: 360px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.86rem;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent-2);
     }
 
     .grid {
+      margin-top: 18px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 14px;
-      align-items: start;
     }
 
     .card {
-      background: var(--surface);
+      background: var(--panel);
       border: 1px solid var(--line);
-      border-left: 4px solid var(--gold);
-      border-radius: 16px;
-      padding: 15px;
+      border-radius: var(--radius);
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.16s ease;
+      gap: 10px;
+      transition: 0.18s ease;
     }
 
-    .card.plat-YouTube { border-left-color: var(--rose); }
-    .card.plat-Spotify { border-left-color: var(--emerald); }
-    .card.playing-now { border-color: rgba(16, 185, 129, 0.65); }
+    .card.playing-now {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
 
     .pill {
-      display: inline-flex;
+      display: inline-block;
       width: fit-content;
-      padding: 2px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.73rem;
+      font-size: 11px;
       font-weight: 700;
     }
 
-    .pill-suno { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .pill-youtube { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
-    .pill-spotify { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .pill-suno {
+      background: rgba(192, 132, 252, 0.16);
+      color: #e9d5ff;
+      border: 1px solid rgba(192, 132, 252, 0.35);
+    }
 
-    .card-title { margin: 0; font-size: 1.04rem; font-weight: 800; }
-    .meta { font-size: 0.82rem; color: var(--muted); }
+    .pill-youtube {
+      background: rgba(255, 77, 109, 0.16);
+      color: #fecdd3;
+      border: 1px solid rgba(255, 77, 109, 0.35);
+    }
 
-    .chord-scroll {
-      max-height: 92px;
-      overflow-y: auto;
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 0.78rem;
-      color: #bae6fd;
-      background: rgba(7, 9, 17, 0.75);
-      border: 1px solid rgba(34, 211, 238, 0.24);
-      white-space: pre-wrap;
+    .pill-spotify {
+      background: rgba(34, 197, 94, 0.16);
+      color: #bbf7d0;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.35;
       word-break: break-word;
     }
 
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .chord-scroll {
+      background: #090f1b;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #dbeafe;
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
     .player-box {
-      border-radius: 11px;
+      border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--line);
-      background: rgba(7, 9, 17, 0.85);
+      background: #090e1a;
     }
 
     .player-box audio {
-      display: block;
       width: 100%;
-      height: 36px;
+      display: block;
     }
 
-    .player-box iframe {
-      display: block;
+    .yt-frame {
       width: 100%;
+      aspect-ratio: 16 / 9;
       border: 0;
+      display: block;
     }
 
-    .player-box iframe.yt-frame {
-      height: 178px;
+    .suno-frame {
+      width: 100%;
+      height: 170px;
+      border: 0;
+      display: block;
     }
 
-    .player-box iframe.suno-frame {
-      height: 132px;
-    }
-
-    .player-box iframe.sp-frame {
-      height: 80px;
+    .sp-frame {
+      width: 100%;
+      height: 152px;
+      border: 0;
+      display: block;
     }
 
     .player-note {
-      padding: 7px 10px;
-      font-size: 0.76rem;
+      padding: 8px 10px;
+      font-size: 12px;
       color: var(--muted);
     }
 
     .card-foot {
+      margin-top: auto;
+      padding-top: 6px;
       display: flex;
-      gap: 7px;
       flex-wrap: wrap;
-      padding-top: 8px;
-      border-top: 1px solid var(--line);
+      gap: 8px;
+      align-items: center;
     }
 
-    .card-foot a { text-decoration: none; }
+    .card-foot a {
+      text-decoration: none;
+    }
 
-    .empty-box {
-      background: var(--surface);
-      border: 1px dashed var(--line-bright);
-      border-radius: 16px;
-      padding: 36px 18px;
+    .empty {
+      margin-top: 24px;
       text-align: center;
+      padding: 40px 18px;
+      border-radius: var(--radius);
+      border: 1px dashed var(--line);
       color: var(--muted);
+      background: rgba(14, 22, 38, 0.55);
     }
 
     .modal-bg {
@@ -427,135 +364,166 @@
       max-width: 450px;
       max-height: 90vh;
       overflow-y: auto;
-      background: #101728;
-      border: 1px solid var(--line-bright);
-      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
       padding: 20px;
     }
 
-    .modal-card h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 800; }
-
-    .pin-box {
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 12px;
-      background: rgba(7, 9, 17, 0.7);
-      border: 1px dashed rgba(245, 158, 11, 0.35);
-    }
-
-    .pin-box-title { font-size: 0.84rem; font-weight: 700; color: var(--gold-2); margin-bottom: 3px; }
-    .pin-hint { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
-    .pin-input { letter-spacing: 0.35em; font-weight: 800; text-align: center; }
-
-    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-    .field label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-    .field input, .field select, .field textarea {
-      background: #080c16;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 9px 11px;
-      font-size: 0.88rem;
-    }
-
-    .field textarea { min-height: 68px; resize: vertical; }
-
-    .modal-btns {
+    .modal-head {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .auth-tabs button.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101e;
+      border-color: transparent;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #090f1b;
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .modal-actions {
+      display: flex;
       justify-content: flex-end;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 8px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap">
     <header class="topbar">
-      <div class="profile-wrap">
-        <div class="badge-icon" id="avatarLetter">S</div>
+      <div class="brand-row">
+        <div class="avatar" id="avatarLetter">M</div>
         <div>
-          <div class="profile-name" id="profileLabel">โปรไฟล์: sadoday1</div>
-          <div class="status-line" id="ownerStatusText">โหมดผู้ชมทั่วไป</div>
+          <h1 id="profileLabel">คลังเพลงของฉัน</h1>
+          <p class="sub" id="vaultSubtitle">คลังเพลงโปรดและคอร์ดออนไลน์</p>
+          <div class="status-line">
+            <span id="ownerStatusText"><span class="pill-warn">กำลังโหลดสถานะ...</span></span>
+          </div>
         </div>
       </div>
+
       <div class="actions">
-        <button type="button" class="cyan-btn" id="shareBtn">แชร์โปรไฟล์</button>
-        <button type="button" id="loginOpenBtn">ล็อกอิน / สลับไอดี</button>
-        <button type="button" class="owner-only danger-btn" id="logoutBtn">ออกจากระบบ</button>
+        <button type="button" class="primary-btn" id="authOpenBtn">ล็อกอิน / สมัครไอดี</button>
+        <button type="button" id="logoutBtn" style="display:none;">ออกจากระบบ</button>
+        <button type="button" class="cyan-btn" id="myVaultBtn" style="display:none;">กลับคลังของฉัน</button>
+        <button type="button" class="primary-btn owner-only" id="openAddSongBtn">+ เพิ่มเพลง</button>
+        <button type="button" class="owner-only" id="openSettingsBtn">ตั้งค่าโปรไฟล์</button>
+        <button type="button" id="backupBtn">สำรองข้อมูล JSON</button>
+        <button type="button" id="shareBtn">คัดลอกลิงก์</button>
+        <button type="button" class="auto-on" id="autoPlayToggleBtn">เล่นต่อเนื่อง: เปิด</button>
       </div>
     </header>
 
-    <section class="hero">
-      <div>
-        <h1 id="vaultTitle">My Music Vault</h1>
-        <p id="vaultSubtitle">คลังเพลงโปรดจาก Suno AI, YouTube, Spotify พร้อมแผ่นเสียงและคอร์ด</p>
-      </div>
-      <div class="actions">
-        <div class="eq-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-        <button type="button" class="owner-only" id="openSettingsBtn">ตั้งค่าไอดี</button>
-        <button type="button" class="owner-only" id="backupBtn">สำรองข้อมูล</button>
-        <button type="button" class="owner-only gold-btn" id="openAddSongBtn">+ แปะเพลงใหม่</button>
-      </div>
-    </section>
-
-    <div class="toolbar">
+    <div class="controls">
       <div class="tabs" id="filterTabs">
-        <button type="button" data-filter="all" class="active">ทั้งหมด (<span id="countAll">0</span>)</button>
+        <button type="button" class="active" data-filter="all">ทั้งหมด (<span id="countAll">0</span>)</button>
         <button type="button" data-filter="Suno AI">Suno AI (<span id="countSuno">0</span>)</button>
         <button type="button" data-filter="YouTube">YouTube (<span id="countYt">0</span>)</button>
         <button type="button" data-filter="Spotify">Spotify (<span id="countSp">0</span>)</button>
       </div>
-      <div class="toolbar-right">
-        <button type="button" class="auto-on" id="autoPlayToggleBtn">เล่นต่อเนื่อง: เปิด</button>
-        <input type="search" class="search-box" id="searchInput" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด..." />
+
+      <div class="search-box">
+        <input type="search" id="searchInput" placeholder="ค้นหาชื่อเพลง ศิลปิน หรือคอร์ด..." />
       </div>
     </div>
 
-    <div class="grid" id="songGrid"></div>
-    <div class="empty-box" id="emptyState" style="display:none;">ยังไม่มีเพลงในหมวดนี้</div>
+    <main class="grid" id="songGrid"></main>
+    <div class="empty" id="emptyState" style="display:none;">ยังไม่มีเพลงในคลังนี้ ลองกด "+ เพิ่มเพลง" หรือเปลี่ยนตัวกรองดูครับ</div>
   </div>
 
-  <!-- Modal ล็อกอินเข้าบัญชี / สลับไอดี -->
-  <div class="modal-bg" id="loginModal">
+  <!-- Modal: Auth -->
+  <div class="modal-bg" id="authModal">
     <div class="modal-card">
-      <h2>ล็อกอินเข้าไอดี / บัญชี</h2>
-      <form id="loginForm">
-        <div class="field">
-          <label for="loginProfileInput">ชื่อไอดี / อีเมลเจ้าของไอดี</label>
-          <input id="loginProfileInput" required placeholder="เช่น sadoday1" />
+      <div class="modal-head">
+        <h2>บัญชีผู้ใช้ My Music Vault</h2>
+        <button type="button" data-close="authModal">ปิด</button>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" class="active" id="tabLogin">เข้าสู่ระบบ</button>
+        <button type="button" id="tabRegister">สมัครไอดีใหม่</button>
+      </div>
+      <form id="authForm">
+        <div class="field" id="registerUsernameField" style="display:none;">
+          <label for="regUsername">ชื่อโปรไฟล์ (ใช้ในลิงก์ ?u=...)</label>
+          <input type="text" id="regUsername" placeholder="เช่น myvault หรือ chawit" />
         </div>
         <div class="field">
-          <label for="loginPassInput">รหัสผ่านบัญชี หรือ PIN 4 หลัก (ถ้าไอดีตั้งไว้)</label>
-          <input
-            id="loginPassInput"
-            type="password"
-            placeholder="กรอกรหัสผ่าน / PIN หรือเว้นว่างหากไอดีไม่ตั้งรหัส"
-            autocomplete="current-password"
-          />
+          <label for="authEmail">อีเมล</label>
+          <input type="email" id="authEmail" required placeholder="name@example.com" />
         </div>
-        <div class="pin-hint" id="loginHintText">หากไอดีนี้ยังไม่เคยตั้งรหัส ระบบจะล็อกอินเข้าใช้งานให้ทันที และตั้งรหัสเพิ่มเติมได้ใน "ตั้งค่าไอดี"</div>
-        <div class="modal-btns">
-          <button type="button" data-close="loginModal">ยกเลิก</button>
-          <button type="submit" class="gold-btn">เข้าสู่ระบบไอดี</button>
+        <div class="field">
+          <label for="authPassword">รหัสผ่าน</label>
+          <input type="password" id="authPassword" required placeholder="อย่างน้อย 6 ตัวอักษร" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" data-close="authModal">ยกเลิก</button>
+          <button type="submit" class="primary-btn" id="authSubmitBtn">เข้าสู่ระบบ</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal แปะเพลงใหม่ -->
+  <!-- Modal: Add Song -->
   <div class="modal-bg" id="addSongModal">
     <div class="modal-card">
-      <h2>แปะเพลงใหม่</h2>
+      <div class="modal-head">
+        <h2>เพิ่มเพลงใหม่</h2>
+        <button type="button" data-close="addSongModal">ปิด</button>
+      </div>
       <form id="addSongForm">
         <div class="field">
-          <label for="songTitle">ชื่อเพลง</label>
-          <input id="songTitle" required placeholder="เช่น วันที่ไม่มีเธอ" />
+          <label for="songTitle">ชื่อเพลง *</label>
+          <input type="text" id="songTitle" required placeholder="กรอกชื่อเพลง" />
         </div>
         <div class="field">
-          <label for="songArtist">ศิลปิน / ผู้สร้าง</label>
-          <input id="songArtist" placeholder="เช่น sadoday1" />
+          <label for="songArtist">ศิลปิน / ผู้แต่ง</label>
+          <input type="text" id="songArtist" placeholder="กรอกชื่อศิลปิน" />
         </div>
         <div class="field">
           <label for="songPlatform">แพลตฟอร์ม</label>
@@ -566,171 +534,77 @@
           </select>
         </div>
         <div class="field">
-          <label for="songChord">คอร์ด / เนื้อเพลง / เครดิต</label>
-          <textarea id="songChord" placeholder="เช่น G - D - Em - C"></textarea>
+          <label for="songUrl">ลิงก์เพลง / แผ่นเสียง / ไฟล์เสียง</label>
+          <input type="url" id="songUrl" placeholder="https://..." />
         </div>
         <div class="field">
-          <label for="songUrl">ลิงก์แผ่นเสียง Suno / YouTube / Spotify / ไฟล์เสียงตรง (.mp3, .wav)</label>
-          <input id="songUrl" type="url" placeholder="https://suno.com/song/... หรือ https://..." />
+          <label for="songChord">คอร์ด / เนื้อเพลง / โน้ต</label>
+          <textarea id="songChord" placeholder="เช่น G - D - Em - C"></textarea>
         </div>
-        <div class="modal-btns">
+        <div class="modal-actions">
           <button type="button" data-close="addSongModal">ยกเลิก</button>
-          <button type="submit" class="gold-btn">บันทึกเพลง</button>
+          <button type="submit" class="primary-btn">บันทึกเพลง</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal ตั้งค่าเจ้าของไอดี + ตั้งรหัส PIN 4 หลัก -->
+  <!-- Modal: Settings -->
   <div class="modal-bg" id="settingsModal">
     <div class="modal-card">
-      <h2>ตั้งค่าเจ้าของไอดี</h2>
+      <div class="modal-head">
+        <h2>ตั้งค่าโปรไฟล์คลังเพลง</h2>
+        <button type="button" data-close="settingsModal">ปิด</button>
+      </div>
       <form id="settingsForm">
         <div class="field">
-          <label for="profileInput">ชื่อไอดี / โปรไฟล์</label>
-          <input id="profileInput" required />
+          <label for="profileUsernameInput">ชื่อโปรไฟล์ (Username)</label>
+          <input type="text" id="profileUsernameInput" required />
         </div>
         <div class="field">
-          <label for="subtitleInput">คำอธิบายคลังเพลง</label>
-          <input id="subtitleInput" />
+          <label for="profileSubtitleInput">คำโปรยใต้ชื่อคลัง</label>
+          <input type="text" id="profileSubtitleInput" placeholder="คลังเพลงโปรดออนไลน์" />
         </div>
-
-        <div class="pin-box">
-          <div class="pin-box-title">รหัสผ่าน / PIN ล็อกเฉพาะไอดีนี้ (แนะนำตัวเลข 4 หลัก)</div>
-          <div class="pin-hint" id="pinCurrentStatus">ไอดีนี้ยังไม่ได้ตั้งรหัส</div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="pinInput">ตั้งหรือเปลี่ยนรหัส PIN 4 หลัก (เว้นว่างหากไม่เปลี่ยน)</label>
-            <input
-              id="pinInput"
-              class="pin-input"
-              type="password"
-              inputmode="numeric"
-              pattern="\d{4}"
-              maxlength="4"
-              placeholder="••••"
-              autocomplete="new-password"
-            />
-          </div>
-          <div class="modal-btns" style="margin-top:8px; justify-content:flex-start;">
-            <button type="button" class="danger-btn" id="clearPinBtn">ลบรหัสของไอดีนี้</button>
-          </div>
-        </div>
-
-        <div class="modal-btns">
-          <button type="button" data-close="settingsModal">ปิด</button>
-          <button type="submit" class="gold-btn">บันทึกการตั้งค่า</button>
+        <div class="modal-actions">
+          <button type="button" data-close="settingsModal">ยกเลิก</button>
+          <button type="submit" class="primary-btn">บันทึกการตั้งค่า</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'MY_MUSIC_VAULT_DATA_V1';
-    const PINS_KEY = 'OWNER_PINS_V1';
-    const SESSION_KEY = 'OWNER_LOGGED_IN_PROFILE_V1';
+    // ====== ใส่ค่าจาก Supabase Project Settings > API ตรงนี้ ======
+    const SUPABASE_URL = 'https://wsxykzgjjozgoebbwmexp.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndzeHlremdqb3pnb2ViYndtZXhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NzM3NTEsImV4cCI6MjExMjQ0OTc1MX0.b8V0IVfsNvwFZ-piTrGxClv7NqRcJzQWU8mlfk1iZFc';
+    // ============================================================
+
     const AUTO_PLAY_KEY = 'MY_MUSIC_VAULT_AUTOPLAY_V1';
+    const isConfigured = !SUPABASE_URL.includes('YOUR_PROJECT_ID') && !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+    const sb = (isConfigured && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
-    const defaultState = {
-      profile: 'sadoday1',
-      subtitle: 'คลังเพลงโปรดจาก Suno AI, YouTube, Spotify พร้อมแผ่นเสียงและคอร์ด',
-      songs: []
-    };
-
-    let state = loadState();
-    let pinsMap = loadPinsMap();
-    let loggedInProfileId = loadSession();
-    let autoPlayNext = loadAutoPlaySetting();
+    let currentUser = null;
+    let myProfile = null;
+    let viewedProfile = null;
+    let songs = [];
+    let authMode = 'login';
+    let autoPlayNext = localStorage.getItem(AUTO_PLAY_KEY) !== '0';
     let currentFilter = 'all';
     let searchQuery = '';
 
-    function getProfileId(name) {
-      return encodeURIComponent((name || defaultState.profile).trim().toLowerCase() || 'default');
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        const parsed = JSON.parse(raw);
-        return {
-          profile: parsed.profile || defaultState.profile,
-          subtitle: parsed.subtitle || defaultState.subtitle,
-          songs: Array.isArray(parsed.songs) ? parsed.songs : []
-        };
-      } catch {
-        return structuredClone(defaultState);
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function loadPinsMap() {
-      try {
-        const raw = localStorage.getItem(PINS_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === 'object' ? parsed : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function savePinsMap() {
-      localStorage.setItem(PINS_KEY, JSON.stringify(pinsMap));
-    }
-
-    function loadSession() {
-      return localStorage.getItem(SESSION_KEY) || '';
-    }
-
-    function saveSession(profileId) {
-      loggedInProfileId = profileId || '';
-      if (loggedInProfileId) {
-        localStorage.setItem(SESSION_KEY, loggedInProfileId);
-      } else {
-        localStorage.removeItem(SESSION_KEY);
-      }
-    }
-
-    function loadAutoPlaySetting() {
-      const saved = localStorage.getItem(AUTO_PLAY_KEY);
-      return saved === null ? true : saved === '1';
-    }
-
-    function renderAutoPlayButton() {
-      const btn = document.getElementById('autoPlayToggleBtn');
-      btn.textContent = autoPlayNext ? 'เล่นต่อเนื่อง: เปิด' : 'เล่นต่อเนื่อง: ปิด';
-      btn.classList.toggle('auto-on', autoPlayNext);
-    }
-
-    async function hashSecret(secret) {
-      if (window.crypto && window.crypto.subtle) {
-        const data = new TextEncoder().encode(secret);
-        const buf = await window.crypto.subtle.digest('SHA-256', data);
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-      }
-      let h = 2166136261;
-      for (let i = 0; i < secret.length; i++) {
-        h ^= secret.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return 'fnv1a_' + (h >>> 0).toString(16);
-    }
-
-    function hasSecretForProfile(profileName) {
-      return Boolean(pinsMap[getProfileId(profileName)]);
-    }
-
-    function isCurrentProfileLoggedIn() {
-      const id = getProfileId(state.profile);
-      return loggedInProfileId === id;
-    }
-
-    function applyAuthUi() {
-      document.body.classList.toggle('owner-unlocked', isCurrentProfileLoggedIn());
-      renderHeader();
-      renderSongs();
+    function escapeAttr(str) {
+      return escapeHtml(str);
     }
 
     function openModal(id) {
@@ -743,26 +617,180 @@
       if (el) el.classList.remove('open');
     }
 
-    function renderHeader() {
-      const clean = (state.profile || 'S').trim();
-      document.getElementById('avatarLetter').textContent = (clean[0] || 'S').toUpperCase();
-      document.getElementById('profileLabel').textContent = 'โปรไฟล์: ' + state.profile;
-      document.getElementById('vaultSubtitle').textContent = state.subtitle;
+    function renderAutoPlayButton() {
+      const btn = document.getElementById('autoPlayToggleBtn');
+      if (!btn) return;
+      btn.textContent = autoPlayNext ? 'เล่นต่อเนื่อง: เปิด' : 'เล่นต่อเนื่อง: ปิด';
+      btn.classList.toggle('auto-on', autoPlayNext);
+    }
 
-      const loggedIn = isCurrentProfileLoggedIn();
-      const hasSecret = hasSecretForProfile(state.profile);
+    function isOwnerOfViewedVault() {
+      return Boolean(currentUser && viewedProfile && currentUser.id === viewedProfile.user_id);
+    }
+
+    function updateUiState() {
+      const isOwner = isOwnerOfViewedVault();
+      document.body.classList.toggle('is-owner', isOwner);
+
+      const authOpenBtn = document.getElementById('authOpenBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const myVaultBtn = document.getElementById('myVaultBtn');
       const statusEl = document.getElementById('ownerStatusText');
-      const loginBtn = document.getElementById('loginOpenBtn');
 
-      if (loggedIn) {
-        statusEl.innerHTML = `<span class="unlocked-pill">ล็อกอินแล้ว: ${escapeHtml(state.profile)}</span>`;
-        loginBtn.textContent = 'สลับไอดี';
-      } else if (hasSecret) {
-        statusEl.innerHTML = '<span class="locked-pill">ยังไม่ได้ล็อกอิน (มีรหัสล็อก)</span>';
-        loginBtn.textContent = 'ล็อกอินไอดี';
+      if (!isConfigured) {
+        if (statusEl) {
+          statusEl.innerHTML = '<span class="pill-warn">ยังไม่ได้ใส่ SUPABASE_URL และ ANON_KEY ในโค้ด</span>';
+        }
+        return;
+      }
+
+      if (!sb) {
+        if (statusEl) {
+          statusEl.innerHTML = '<span class="pill-warn">โหลดไลบรารี Supabase ไม่สำเร็จ</span>';
+        }
+        return;
+      }
+
+      if (authOpenBtn && logoutBtn) {
+        if (currentUser) {
+          authOpenBtn.style.display = 'none';
+          logoutBtn.style.display = 'inline-flex';
+        } else {
+          authOpenBtn.style.display = 'inline-flex';
+          logoutBtn.style.display = 'none';
+        }
+      }
+
+      const avatarEl = document.getElementById('avatarLetter');
+      const profileLabelEl = document.getElementById('profileLabel');
+      const subtitleEl = document.getElementById('vaultSubtitle');
+
+      if (viewedProfile) {
+        const clean = (viewedProfile.username || 'M').trim();
+        if (avatarEl) avatarEl.textContent = (clean[0] || 'M').toUpperCase();
+        if (profileLabelEl) profileLabelEl.textContent = 'คลังเพลงของ: ' + viewedProfile.username;
+        if (subtitleEl) subtitleEl.textContent = viewedProfile.subtitle || 'คลังเพลงโปรดออนไลน์';
       } else {
-        statusEl.innerHTML = '<span class="locked-pill">โหมดผู้ชม (กดล็อกอินเพื่อจัดการ)</span>';
-        loginBtn.textContent = 'ล็อกอินไอดี';
+        if (avatarEl) avatarEl.textContent = 'M';
+        if (profileLabelEl) profileLabelEl.textContent = 'ยังไม่ได้เลือกคลังเพลง';
+        if (subtitleEl) subtitleEl.textContent = 'ล็อกอินหรือเปิดลิงก์โปรไฟล์เพื่อฟังเพลง';
+      }
+
+      if (myVaultBtn) {
+        if (currentUser && myProfile && viewedProfile && currentUser.id !== viewedProfile.user_id) {
+          myVaultBtn.style.display = 'inline-flex';
+        } else {
+          myVaultBtn.style.display = 'none';
+        }
+      }
+
+      if (statusEl) {
+        if (isOwner) {
+          statusEl.innerHTML = `<span class="pill-ok">ล็อกอินแล้ว (${escapeHtml(currentUser.email)}) • ซิงก์คลาวด์</span>`;
+        } else if (currentUser) {
+          statusEl.innerHTML = `<span class="pill-warn">กำลังดูคลังของ ${escapeHtml(viewedProfile?.username || '')}</span>`;
+        } else if (viewedProfile) {
+          statusEl.innerHTML = '<span class="pill-warn">โหมดผู้ชม (ล็อกอินเพื่อจัดการคลังของคุณ)</span>';
+        } else {
+          statusEl.innerHTML = '<span class="pill-warn">กด "ล็อกอิน / สมัครไอดี" เพื่อเริ่มใช้งาน</span>';
+        }
+      }
+
+      renderSongs();
+    }
+
+    async function ensureMyProfile(user, preferredUsername) {
+      const { data: existing } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (existing) return existing;
+
+      const baseName = (preferredUsername || user.email.split('@')[0] || 'user')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '') || 'user';
+      const fallbackName = `${baseName}_${user.id.slice(0, 4)}`;
+
+      let { data: created, error } = await sb
+        .from('profiles')
+        .insert({ user_id: user.id, username: baseName })
+        .select()
+        .single();
+
+      if (error) {
+        const retry = await sb
+          .from('profiles')
+          .insert({ user_id: user.id, username: fallbackName })
+          .select()
+          .single();
+        created = retry.data;
+      }
+      return created;
+    }
+
+    async function loadVaultByProfile(profileRow) {
+      viewedProfile = profileRow;
+      if (!profileRow) {
+        songs = [];
+        updateUiState();
+        return;
+      }
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('u', profileRow.username);
+      window.history.replaceState({}, '', url.toString());
+
+      const { data, error } = await sb
+        .from('songs')
+        .select('*')
+        .eq('user_id', profileRow.user_id)
+        .order('created_at', { ascending: false });
+
+      songs = !error && Array.isArray(data) ? data : [];
+      updateUiState();
+    }
+
+    async function bootstrapApp() {
+      if (!sb) {
+        updateUiState();
+        return;
+      }
+
+      const { data: sessionData } = await sb.auth.getSession();
+      currentUser = sessionData?.session?.user || null;
+
+      if (currentUser) {
+        myProfile = await ensureMyProfile(currentUser);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedUsername = params.get('u');
+
+      if (requestedUsername) {
+        const { data: targetProfile } = await sb
+          .from('profiles')
+          .select('*')
+          .eq('username', requestedUsername)
+          .maybeSingle();
+
+        if (targetProfile) {
+          await loadVaultByProfile(targetProfile);
+          return;
+        }
+      }
+
+      if (myProfile) {
+        await loadVaultByProfile(myProfile);
+      } else {
+        const { data: firstProfile } = await sb
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        await loadVaultByProfile(firstProfile || null);
       }
     }
 
@@ -809,9 +837,7 @@
       }
       if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
         const vParam = u.searchParams.get('v');
-        if (vParam && /^[a-zA-Z0-9_-]{6,}$/.test(vParam.trim())) {
-          return vParam.trim();
-        }
+        if (vParam && /^[a-zA-Z0-9_-]{6,}$/.test(vParam.trim())) return vParam.trim();
         const parts = u.pathname.split('/').filter(Boolean);
         if (parts.length >= 2 && ['shorts', 'embed', 'live', 'v', 'e'].includes(parts[0])) {
           const id = parts[1].split('?')[0].split('&')[0].trim();
@@ -841,11 +867,7 @@
       if (!u) return '';
 
       if (isDirectAudioUrl(u)) {
-        return `
-          <div class="player-box">
-            <audio controls preload="metadata" data-audio-song-id="${escapeAttr(songId)}" src="${escapeAttr(u.toString())}"></audio>
-          </div>
-        `;
+        return `<div class="player-box"><audio controls preload="metadata" data-audio-song-id="${escapeAttr(songId)}" src="${escapeAttr(u.toString())}"></audio></div>`;
       }
 
       const ytId = extractYouTubeId(u);
@@ -907,7 +929,6 @@
 
     function bindAudioContinuousPlay(grid) {
       const audios = Array.from(grid.querySelectorAll('audio[data-audio-song-id]'));
-
       audios.forEach((audioEl, idx) => {
         audioEl.addEventListener('play', () => {
           audios.forEach(other => {
@@ -920,9 +941,7 @@
 
         audioEl.addEventListener('pause', () => {
           const parentCard = audioEl.closest('.card');
-          if (parentCard && audioEl.ended === false) {
-            parentCard.classList.remove('playing-now');
-          }
+          if (parentCard && !audioEl.ended) parentCard.classList.remove('playing-now');
         });
 
         audioEl.addEventListener('ended', () => {
@@ -942,18 +961,23 @@
     function renderSongs() {
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
-      const loggedIn = isCurrentProfileLoggedIn();
+      if (!grid || !empty) return;
+      const isOwner = isOwnerOfViewedVault();
 
-      const enriched = state.songs.map(song => {
+      const enriched = songs.map(song => {
         const safeUrl = parseSafeUrl(song.url);
         const platform = detectPlatform(song, safeUrl);
         return { song, safeUrl, platform };
       });
 
-      document.getElementById('countAll').textContent = enriched.length;
-      document.getElementById('countSuno').textContent = enriched.filter(x => x.platform === 'Suno AI').length;
-      document.getElementById('countYt').textContent = enriched.filter(x => x.platform === 'YouTube').length;
-      document.getElementById('countSp').textContent = enriched.filter(x => x.platform === 'Spotify').length;
+      const countAll = document.getElementById('countAll');
+      const countSuno = document.getElementById('countSuno');
+      const countYt = document.getElementById('countYt');
+      const countSp = document.getElementById('countSp');
+      if (countAll) countAll.textContent = enriched.length;
+      if (countSuno) countSuno.textContent = enriched.filter(x => x.platform === 'Suno AI').length;
+      if (countYt) countYt.textContent = enriched.filter(x => x.platform === 'YouTube').length;
+      if (countSp) countSp.textContent = enriched.filter(x => x.platform === 'Spotify').length;
 
       const q = searchQuery.trim().toLowerCase();
       const filtered = enriched.filter(({ song, platform }) => {
@@ -981,216 +1005,234 @@
           ${renderPlayerHtml(song.url, song.id)}
           <div class="card-foot">
             ${safeUrl ? `<a href="${escapeAttr(safeUrl.toString())}" target="_blank" rel="noopener noreferrer"><button type="button" class="cyan-btn">${escapeHtml(getOpenButtonLabel(platform))}</button></a>` : ''}
-            ${loggedIn ? `<button type="button" class="danger-btn" data-delete="${escapeAttr(song.id)}">ลบ</button>` : ''}
+            ${isOwner ? `<button type="button" class="danger-btn" data-delete-id="${escapeAttr(song.id)}">ลบเพลง</button>` : ''}
           </div>
         `;
         grid.appendChild(card);
       });
 
-      bindAudioContinuousPlay(grid);
-
-      grid.querySelectorAll('[data-delete]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (!isCurrentProfileLoggedIn()) return;
-          const id = btn.getAttribute('data-delete');
-          state.songs = state.songs.filter(s => s.id !== id);
-          saveState();
-          renderSongs();
+      grid.querySelectorAll('button[data-delete-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-delete-id');
+          if (!id || !isOwnerOfViewedVault() || !sb) return;
+          const { error } = await sb.from('songs').delete().eq('id', id).eq('user_id', currentUser.id);
+          if (!error) {
+            songs = songs.filter(s => s.id !== id);
+            renderSongs();
+          }
         });
       });
+
+      bindAudioContinuousPlay(grid);
     }
-
-    function updatePinModalStatus() {
-      const statusEl = document.getElementById('pinCurrentStatus');
-      const clearBtn = document.getElementById('clearPinBtn');
-      if (hasSecretForProfile(state.profile)) {
-        statusEl.textContent = `ไอดี "${state.profile}" ตั้งรหัสล็อกไว้แล้ว`;
-        clearBtn.style.display = 'inline-flex';
-      } else {
-        statusEl.textContent = `ไอดี "${state.profile}" ยังไม่ได้ตั้งรหัสล็อก`;
-        clearBtn.style.display = 'none';
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str).replaceAll("'", '&#39;');
-    }
-
-    document.getElementById('autoPlayToggleBtn').addEventListener('click', () => {
-      autoPlayNext = !autoPlayNext;
-      localStorage.setItem(AUTO_PLAY_KEY, autoPlayNext ? '1' : '0');
-      renderAutoPlayButton();
-    });
-
-    document.getElementById('loginOpenBtn').addEventListener('click', () => {
-      document.getElementById('loginProfileInput').value = state.profile;
-      document.getElementById('loginPassInput').value = '';
-      openModal('loginModal');
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      saveSession('');
-      applyAuthUi();
-    });
-
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const targetProfile = document.getElementById('loginProfileInput').value.trim() || defaultState.profile;
-      const targetId = getProfileId(targetProfile);
-      const enteredSecret = document.getElementById('loginPassInput').value.trim();
-      const expectedHash = pinsMap[targetId];
-
-      if (expectedHash) {
-        if (!enteredSecret) {
-          alert(`ไอดี "${targetProfile}" มีรหัสล็อก กรุณากรอกรหัสก่อนเข้าสู่ระบบ`);
-          return;
-        }
-        const enteredHash = await hashSecret(enteredSecret);
-        if (enteredHash !== expectedHash) {
-          alert('รหัสเข้าสู่ระบบของไอดีนี้ไม่ถูกต้อง');
-          return;
-        }
-      }
-
-      state.profile = targetProfile;
-      saveState();
-      saveSession(targetId);
-      closeModal('loginModal');
-      applyAuthUi();
-    });
-
-    document.getElementById('openAddSongBtn').addEventListener('click', () => {
-      if (!isCurrentProfileLoggedIn()) {
-        alert('กรุณาล็อกอินเข้าไอดีก่อน');
-        return;
-      }
-      openModal('addSongModal');
-    });
-
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      if (!isCurrentProfileLoggedIn()) {
-        alert('กรุณาล็อกอินเข้าไอดีก่อน');
-        return;
-      }
-      document.getElementById('profileInput').value = state.profile;
-      document.getElementById('subtitleInput').value = state.subtitle;
-      document.getElementById('pinInput').value = '';
-      updatePinModalStatus();
-      openModal('settingsModal');
-    });
-
-    document.getElementById('clearPinBtn').addEventListener('click', () => {
-      const id = getProfileId(state.profile);
-      delete pinsMap[id];
-      savePinsMap();
-      document.getElementById('pinInput').value = '';
-      updatePinModalStatus();
-      alert(`ลบรหัสของไอดี "${state.profile}" แล้ว`);
-    });
-
-    document.getElementById('backupBtn').addEventListener('click', () => {
-      if (!isCurrentProfileLoggedIn()) {
-        alert('กรุณาล็อกอินเข้าไอดีก่อน');
-        return;
-      }
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'my-music-vault-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById('shareBtn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        alert('คัดลอกลิงก์โปรไฟล์แล้ว');
-      } catch {
-        window.prompt('คัดลอกลิงก์โปรไฟล์:', window.location.href);
-      }
-    });
-
-    document.getElementById('addSongForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!isCurrentProfileLoggedIn()) return;
-      const title = document.getElementById('songTitle').value.trim();
-      if (!title) return;
-      state.songs.unshift({
-        id: String(Date.now()),
-        title,
-        artist: document.getElementById('songArtist').value.trim(),
-        platform: document.getElementById('songPlatform').value,
-        chord: document.getElementById('songChord').value.trim(),
-        url: document.getElementById('songUrl').value.trim()
-      });
-      saveState();
-      e.target.reset();
-      closeModal('addSongModal');
-      renderSongs();
-    });
-
-    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!isCurrentProfileLoggedIn()) return;
-
-      const oldId = getProfileId(state.profile);
-      const nextProfile = document.getElementById('profileInput').value.trim() || defaultState.profile;
-      const nextId = getProfileId(nextProfile);
-      const pinRaw = document.getElementById('pinInput').value.trim();
-
-      if (oldId !== nextId && pinsMap[oldId] && !pinsMap[nextId]) {
-        pinsMap[nextId] = pinsMap[oldId];
-      }
-
-      if (pinRaw) {
-        if (!/^\d{4}$/.test(pinRaw)) {
-          alert('รหัส PIN ต้องเป็นตัวเลข 4 หลักเท่านั้น');
-          return;
-        }
-        pinsMap[nextId] = await hashSecret(pinRaw);
-      }
-
-      savePinsMap();
-      state.profile = nextProfile;
-      state.subtitle = document.getElementById('subtitleInput').value.trim();
-      saveState();
-      saveSession(nextId);
-
-      closeModal('settingsModal');
-      applyAuthUi();
-    });
 
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
     });
 
+    const authOpenBtn = document.getElementById('authOpenBtn');
+    if (authOpenBtn) {
+      authOpenBtn.addEventListener('click', () => openModal('authModal'));
+    }
+
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    if (tabLogin) {
+      tabLogin.addEventListener('click', () => {
+        authMode = 'login';
+        tabLogin.classList.add('active');
+        if (tabRegister) tabRegister.classList.remove('active');
+        const regField = document.getElementById('registerUsernameField');
+        if (regField) regField.style.display = 'none';
+        const submitBtn = document.getElementById('authSubmitBtn');
+        if (submitBtn) submitBtn.textContent = 'เข้าสู่ระบบ';
+      });
+    }
+    if (tabRegister) {
+      tabRegister.addEventListener('click', () => {
+        authMode = 'register';
+        tabRegister.classList.add('active');
+        if (tabLogin) tabLogin.classList.remove('active');
+        const regField = document.getElementById('registerUsernameField');
+        if (regField) regField.style.display = 'flex';
+        const submitBtn = document.getElementById('authSubmitBtn');
+        if (submitBtn) submitBtn.textContent = 'สมัครไอดีใหม่';
+      });
+    }
+
+    const authForm = document.getElementById('authForm');
+    if (authForm) {
+      authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        const preferredUsername = document.getElementById('regUsername')?.value.trim() || '';
+
+        if (authMode === 'register') {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) {
+            alert(error.message);
+            return;
+          }
+          if (data?.user) {
+            currentUser = data.user;
+            myProfile = await ensureMyProfile(currentUser, preferredUsername);
+            closeModal('authModal');
+            await loadVaultByProfile(myProfile);
+          } else {
+            alert('สมัครแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันตัวตน');
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) {
+            alert(error.message);
+            return;
+          }
+          currentUser = data.user;
+          myProfile = await ensureMyProfile(currentUser);
+          closeModal('authModal');
+          await loadVaultByProfile(myProfile);
+        }
+      });
+    }
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        if (!sb) return;
+        await sb.auth.signOut();
+        currentUser = null;
+        myProfile = null;
+        updateUiState();
+      });
+    }
+
+    const myVaultBtn = document.getElementById('myVaultBtn');
+    if (myVaultBtn) {
+      myVaultBtn.addEventListener('click', async () => {
+        if (myProfile) await loadVaultByProfile(myProfile);
+      });
+    }
+
+    const openAddSongBtn = document.getElementById('openAddSongBtn');
+    if (openAddSongBtn) {
+      openAddSongBtn.addEventListener('click', () => {
+        if (!isOwnerOfViewedVault()) return;
+        openModal('addSongModal');
+      });
+    }
+
+    const addSongForm = document.getElementById('addSongForm');
+    if (addSongForm) {
+      addSongForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isOwnerOfViewedVault() || !sb) return;
+        const payload = {
+          user_id: currentUser.id,
+          title: document.getElementById('songTitle').value.trim(),
+          artist: document.getElementById('songArtist').value.trim(),
+          platform: document.getElementById('songPlatform').value,
+          chord: document.getElementById('songChord').value.trim(),
+          url: document.getElementById('songUrl').value.trim()
+        };
+        const { data, error } = await sb.from('songs').insert(payload).select().single();
+        if (error) {
+          alert(error.message);
+          return;
+        }
+        songs.unshift(data);
+        e.target.reset();
+        closeModal('addSongModal');
+        renderSongs();
+      });
+    }
+
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    if (openSettingsBtn) {
+      openSettingsBtn.addEventListener('click', () => {
+        if (!isOwnerOfViewedVault() || !viewedProfile) return;
+        document.getElementById('profileUsernameInput').value = viewedProfile.username || '';
+        document.getElementById('profileSubtitleInput').value = viewedProfile.subtitle || '';
+        openModal('settingsModal');
+      });
+    }
+
+    const settingsForm = document.getElementById('settingsForm');
+    if (settingsForm) {
+      settingsForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isOwnerOfViewedVault() || !viewedProfile || !sb) return;
+        const username = document.getElementById('profileUsernameInput').value.trim();
+        const subtitle = document.getElementById('profileSubtitleInput').value.trim();
+        const { data, error } = await sb
+          .from('profiles')
+          .update({ username, subtitle })
+          .eq('user_id', currentUser.id)
+          .select()
+          .single();
+        if (error) {
+          alert(error.message);
+          return;
+        }
+        myProfile = data;
+        viewedProfile = data;
+        closeModal('settingsModal');
+        await loadVaultByProfile(data);
+      });
+    }
+
+    const backupBtn = document.getElementById('backupBtn');
+    if (backupBtn) {
+      backupBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ profile: viewedProfile, songs }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `music-vault-${viewedProfile?.username || 'backup'}.json`;
+        a.click();
+      });
+    }
+
+    const shareBtn = document.getElementById('shareBtn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          alert('คัดลอกลิงก์คลังเพลงเรียบร้อยแล้ว');
+        } catch {
+          alert(window.location.href);
+        }
+      });
+    }
+
+    const autoPlayToggleBtn = document.getElementById('autoPlayToggleBtn');
+    if (autoPlayToggleBtn) {
+      autoPlayToggleBtn.addEventListener('click', () => {
+        autoPlayNext = !autoPlayNext;
+        localStorage.setItem(AUTO_PLAY_KEY, autoPlayNext ? '1' : '0');
+        renderAutoPlayButton();
+      });
+    }
+
     document.querySelectorAll('#filterTabs button').forEach(btn => {
       btn.addEventListener('click', () => {
+        currentFilter = btn.getAttribute('data-filter') || 'all';
         document.querySelectorAll('#filterTabs button').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        currentFilter = btn.getAttribute('data-filter');
         renderSongs();
       });
     });
 
-    document.getElementById('searchInput').addEventListener('input', (e) => {
-      searchQuery = e.target.value;
-      renderSongs();
-    });
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value || '';
+        renderSongs();
+      });
+    }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      renderAutoPlayButton();
-      applyAuthUi();
-    });
+    renderAutoPlayButton();
+    bootstrapApp();
   </script>
 </body>
 </html>
