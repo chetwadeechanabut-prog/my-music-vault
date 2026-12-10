@@ -7,18 +7,20 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: #0e1626;
-      --panel-2: #131f36;
-      --text: #eef4ff;
-      --muted: #93a4c3;
-      --line: rgba(255, 255, 255, 0.09);
-      --accent: #7c5cff;
-      --accent-2: #22d3ee;
+      --bg: #060913;
+      --panel: rgba(13, 21, 38, 0.88);
+      --panel-solid: #0d1526;
+      --panel-2: rgba(23, 35, 61, 0.92);
+      --text: #f3f7ff;
+      --muted: #94a3c4;
+      --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(139, 92, 246, 0.45);
+      --accent: #8b5cf6;
+      --accent-2: #06b6d4;
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --radius: 18px;
+      --radius: 20px;
     }
 
     * { box-sizing: border-box; }
@@ -27,17 +29,18 @@
       margin: 0;
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
       background:
-        radial-gradient(circle at 12% 8%, rgba(124, 92, 255, 0.22), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.15), transparent 34%),
+        radial-gradient(circle at 10% 6%, rgba(139, 92, 246, 0.26), transparent 38%),
+        radial-gradient(circle at 90% 10%, rgba(6, 182, 212, 0.18), transparent 36%),
+        radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.12), transparent 45%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
 
     .wrap {
-      max-width: 1180px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 20px 16px 64px;
+      padding: 20px 16px 104px;
     }
 
     .topbar {
@@ -45,37 +48,40 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      background: rgba(14, 22, 38, 0.9);
+      gap: 16px;
+      background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 16px 18px;
-      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 18px 20px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
     }
 
     .brand-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
     .avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 15px;
+      width: 54px;
+      height: 54px;
+      border-radius: 17px;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 20px;
+      font-size: 22px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #07101f;
+      color: #050b16;
       flex-shrink: 0;
+      box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
     }
 
     h1 {
       margin: 0;
       font-size: clamp(20px, 3vw, 28px);
       line-height: 1.2;
+      letter-spacing: -0.01em;
     }
 
     .sub {
@@ -85,7 +91,7 @@
     }
 
     .status-line {
-      margin-top: 6px;
+      margin-top: 7px;
       font-size: 12px;
       color: var(--muted);
       display: flex;
@@ -97,19 +103,21 @@
     .pill-ok {
       color: #86efac;
       background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.3);
-      padding: 2px 8px;
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
+      font-weight: 600;
     }
 
     .pill-warn {
       color: #fde68a;
       background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      padding: 2px 8px;
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
+      font-weight: 600;
     }
 
     .actions {
@@ -122,17 +130,17 @@
       border: 1px solid var(--line);
       background: var(--panel-2);
       color: var(--text);
-      padding: 9px 13px;
-      border-radius: 12px;
+      padding: 9px 14px;
+      border-radius: 13px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
     button:hover {
       transform: translateY(-1px);
-      border-color: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.25);
     }
 
     button:disabled {
@@ -142,20 +150,21 @@
     }
 
     .primary-btn {
-      background: linear-gradient(135deg, var(--accent), #5d3df2);
+      background: linear-gradient(135deg, var(--accent), #6366f1);
       border-color: transparent;
       color: #fff;
+      box-shadow: 0 6px 18px rgba(139, 92, 246, 0.28);
     }
 
     .cyan-btn {
-      background: rgba(34, 211, 238, 0.14);
-      border-color: rgba(34, 211, 238, 0.35);
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.36);
       color: #a5f3fc;
     }
 
     .danger-btn {
       background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.35);
+      border-color: rgba(239, 68, 68, 0.34);
       color: #fca5a5;
     }
 
@@ -165,39 +174,87 @@
       color: #86efac;
     }
 
+    .stats-strip {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-num {
+      margin-top: 4px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
     .controls {
-      margin-top: 16px;
+      margin-top: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      background: rgba(13, 21, 38, 0.65);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px 12px;
+      backdrop-filter: blur(10px);
     }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .tabs button.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #06101e;
+      color: #050c18;
       border-color: transparent;
+    }
+
+    .right-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
     }
 
     .search-box {
       flex: 1;
-      min-width: 220px;
-      max-width: 360px;
+      min-width: 200px;
+      max-width: 320px;
     }
 
     .search-box input {
       width: 100%;
-      padding: 10px 14px;
+      padding: 9px 13px;
       border-radius: 12px;
       border: 1px solid var(--line);
-      background: var(--panel);
+      background: rgba(7, 12, 24, 0.85);
       color: var(--text);
       font-size: 13px;
       outline: none;
@@ -210,30 +267,47 @@
     .grid {
       margin-top: 18px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
+      gap: 16px;
+    }
+
+    .grid.list-view {
+      grid-template-columns: 1fr;
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      transition: 0.18s ease;
+      gap: 11px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.2);
     }
 
     .card.playing-now {
       border-color: var(--accent-2);
-      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.4), 0 14px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .pill {
       display: inline-block;
       width: fit-content;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
@@ -259,7 +333,7 @@
 
     .card-title {
       margin: 0;
-      font-size: 17px;
+      font-size: 18px;
       line-height: 1.35;
       word-break: break-word;
     }
@@ -269,25 +343,36 @@
       color: var(--muted);
     }
 
+    .chord-wrap {
+      position: relative;
+    }
+
     .chord-scroll {
-      background: #090f1b;
+      background: rgba(6, 10, 20, 0.92);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 14px;
+      padding: 11px 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
-      line-height: 1.5;
+      line-height: 1.55;
       color: #dbeafe;
       white-space: pre-wrap;
       max-height: 150px;
       overflow-y: auto;
     }
 
+    .copy-chord-btn {
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
     .player-box {
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       border: 1px solid var(--line);
-      background: #090e1a;
+      background: #080d19;
     }
 
     .player-box audio {
@@ -317,7 +402,7 @@
     }
 
     .player-note {
-      padding: 8px 10px;
+      padding: 8px 11px;
       font-size: 12px;
       color: var(--muted);
     }
@@ -338,18 +423,69 @@
     .empty {
       margin-top: 24px;
       text-align: center;
-      padding: 40px 18px;
+      padding: 46px 20px;
       border-radius: var(--radius);
-      border: 1px dashed var(--line);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
       color: var(--muted);
-      background: rgba(14, 22, 38, 0.55);
+      background: rgba(13, 21, 38, 0.58);
+      backdrop-filter: blur(8px);
+    }
+
+    .mini-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(760px, calc(100% - 24px));
+      background: rgba(11, 18, 34, 0.94);
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 45;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .mini-dock.active {
+      display: flex;
+    }
+
+    .mini-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mini-title {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 15, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(3, 6, 15, 0.8);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -364,10 +500,11 @@
       max-width: 450px;
       max-height: 90vh;
       overflow-y: auto;
-      background: var(--panel);
+      background: var(--panel-solid);
       border: 1px solid var(--line);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
 
     .modal-head {
@@ -414,7 +551,7 @@
       padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--line);
-      background: #090f1b;
+      background: #080d19;
       color: var(--text);
       font-size: 13px;
       font-family: inherit;
@@ -481,6 +618,25 @@
       </div>
     </header>
 
+    <section class="stats-strip" aria-label="สถิติเพลงในคลัง">
+      <div class="stat-box">
+        <div class="stat-label">เพลงทั้งหมด</div>
+        <div class="stat-num" id="statAll">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Suno AI</div>
+        <div class="stat-num" id="statSuno">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">YouTube</div>
+        <div class="stat-num" id="statYt">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Spotify</div>
+        <div class="stat-num" id="statSp">0</div>
+      </div>
+    </section>
+
     <div class="controls">
       <div class="tabs" id="filterTabs">
         <button type="button" class="active" data-filter="all">ทั้งหมด (<span id="countAll">0</span>)</button>
@@ -489,13 +645,27 @@
         <button type="button" data-filter="Spotify">Spotify (<span id="countSp">0</span>)</button>
       </div>
 
-      <div class="search-box">
-        <input type="search" id="searchInput" placeholder="ค้นหาชื่อเพลง ศิลปิน หรือคอร์ด..." />
+      <div class="right-tools">
+        <div class="search-box">
+          <input type="search" id="searchInput" placeholder="ค้นหาชื่อเพลง ศิลปิน หรือคอร์ด..." />
+        </div>
+        <button type="button" id="viewModeBtn">มุมมอง: การ์ด</button>
       </div>
     </div>
 
     <main class="grid" id="songGrid"></main>
     <div class="empty" id="emptyState" style="display:none;">ยังไม่มีเพลงในคลังนี้ กด "+ เพิ่มเพลง" เพื่อวางลิงก์เพลงได้เลยครับ</div>
+  </div>
+
+  <div class="mini-dock" id="miniDock">
+    <div class="mini-info">
+      <div class="mini-title" id="miniTitle">กำลังเล่นเพลง</div>
+      <div class="mini-sub" id="miniArtist">ไฟล์เสียงในคลัง</div>
+    </div>
+    <div class="mini-btns">
+      <button type="button" class="primary-btn" id="miniPlayPauseBtn">หยุดชั่วคราว</button>
+      <button type="button" class="cyan-btn" id="miniNextBtn">เพลงถัดไป</button>
+    </div>
   </div>
 
   <!-- Modal: Auth -->
@@ -615,6 +785,10 @@
     let autoPlayNext = localStorage.getItem(AUTO_PLAY_KEY) !== '0';
     let currentFilter = 'all';
     let searchQuery = '';
+    let isListView = false;
+    let activeAudioEl = null;
+    let activeAudioList = [];
+    let activeAudioIndex = -1;
 
     function showAuthMessage(msg, type) {
       const box = document.getElementById('authMsg');
@@ -697,6 +871,24 @@
       if (!btn) return;
       btn.textContent = autoPlayNext ? 'เล่นต่อเนื่อง: เปิด' : 'เล่นต่อเนื่อง: ปิด';
       btn.classList.toggle('auto-on', autoPlayNext);
+    }
+
+    function syncMiniDock() {
+      const dock = document.getElementById('miniDock');
+      const titleEl = document.getElementById('miniTitle');
+      const artistEl = document.getElementById('miniArtist');
+      const playBtn = document.getElementById('miniPlayPauseBtn');
+      if (!dock || !titleEl || !artistEl || !playBtn) return;
+
+      if (!activeAudioEl) {
+        dock.classList.remove('active');
+        return;
+      }
+
+      dock.classList.add('active');
+      titleEl.textContent = activeAudioEl.getAttribute('data-song-title') || 'กำลังเล่นเพลง';
+      artistEl.textContent = activeAudioEl.getAttribute('data-song-artist') || 'ไฟล์เสียงในคลัง';
+      playBtn.textContent = activeAudioEl.paused ? 'เล่นต่อ' : 'หยุดชั่วคราว';
     }
 
     function canManageSongs() {
@@ -940,12 +1132,12 @@
       return /\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/i.test(u.pathname + u.search);
     }
 
-    function renderPlayerHtml(rawUrl, songId) {
+    function renderPlayerHtml(song, rawUrl) {
       const u = parseSafeUrl(rawUrl);
       if (!u) return '';
 
       if (isDirectAudioUrl(u)) {
-        return `<div class="player-box"><audio controls preload="metadata" data-audio-song-id="${escapeAttr(songId)}" src="${escapeAttr(u.toString())}"></audio></div>`;
+        return `<div class="player-box"><audio controls preload="metadata" data-audio-song-id="${escapeAttr(song.id)}" data-song-title="${escapeAttr(song.title)}" data-song-artist="${escapeAttr(song.artist || 'ไม่ระบุศิลปิน')}" src="${escapeAttr(u.toString())}"></audio></div>`;
       }
 
       const ytId = extractYouTubeId(u);
@@ -1007,30 +1199,41 @@
 
     function bindAudioContinuousPlay(grid) {
       const audios = Array.from(grid.querySelectorAll('audio[data-audio-song-id]'));
+      activeAudioList = audios;
+
       audios.forEach((audioEl, idx) => {
         audioEl.addEventListener('play', () => {
+          activeAudioEl = audioEl;
+          activeAudioIndex = idx;
           audios.forEach(other => {
             if (other !== audioEl && !other.paused) other.pause();
           });
           grid.querySelectorAll('.card.playing-now').forEach(c => c.classList.remove('playing-now'));
           const parentCard = audioEl.closest('.card');
           if (parentCard) parentCard.classList.add('playing-now');
+          syncMiniDock();
         });
 
         audioEl.addEventListener('pause', () => {
           const parentCard = audioEl.closest('.card');
           if (parentCard && !audioEl.ended) parentCard.classList.remove('playing-now');
+          syncMiniDock();
         });
 
         audioEl.addEventListener('ended', () => {
           const parentCard = audioEl.closest('.card');
           if (parentCard) parentCard.classList.remove('playing-now');
-          if (!autoPlayNext) return;
+          if (!autoPlayNext) {
+            syncMiniDock();
+            return;
+          }
           const nextAudio = audios[idx + 1];
           if (nextAudio) {
             const nextCard = nextAudio.closest('.card');
             if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             nextAudio.play().catch(() => {});
+          } else {
+            syncMiniDock();
           }
         });
       });
@@ -1040,6 +1243,7 @@
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
       if (!grid || !empty) return;
+      grid.classList.toggle('list-view', isListView);
       const allowManage = canManageSongs();
 
       const enriched = songs.map(song => {
@@ -1048,14 +1252,28 @@
         return { song, safeUrl, platform };
       });
 
+      const totalAll = enriched.length;
+      const totalSuno = enriched.filter(x => x.platform === 'Suno AI').length;
+      const totalYt = enriched.filter(x => x.platform === 'YouTube').length;
+      const totalSp = enriched.filter(x => x.platform === 'Spotify').length;
+
       const countAll = document.getElementById('countAll');
       const countSuno = document.getElementById('countSuno');
       const countYt = document.getElementById('countYt');
       const countSp = document.getElementById('countSp');
-      if (countAll) countAll.textContent = enriched.length;
-      if (countSuno) countSuno.textContent = enriched.filter(x => x.platform === 'Suno AI').length;
-      if (countYt) countYt.textContent = enriched.filter(x => x.platform === 'YouTube').length;
-      if (countSp) countSp.textContent = enriched.filter(x => x.platform === 'Spotify').length;
+      if (countAll) countAll.textContent = totalAll;
+      if (countSuno) countSuno.textContent = totalSuno;
+      if (countYt) countYt.textContent = totalYt;
+      if (countSp) countSp.textContent = totalSp;
+
+      const statAll = document.getElementById('statAll');
+      const statSuno = document.getElementById('statSuno');
+      const statYt = document.getElementById('statYt');
+      const statSp = document.getElementById('statSp');
+      if (statAll) statAll.textContent = totalAll;
+      if (statSuno) statSuno.textContent = totalSuno;
+      if (statYt) statYt.textContent = totalYt;
+      if (statSp) statSp.textContent = totalSp;
 
       const q = searchQuery.trim().toLowerCase();
       const filtered = enriched.filter(({ song, platform }) => {
@@ -1076,17 +1294,32 @@
         const card = document.createElement('article');
         card.className = `card plat-${escapeAttr(platform)}`;
         card.innerHTML = `
-          <span class="pill ${getPillClass(platform)}">${escapeHtml(platform)}</span>
+          <div class="card-top">
+            <span class="pill ${getPillClass(platform)}">${escapeHtml(platform)}</span>
+            ${song.chord ? `<button type="button" class="copy-chord-btn" data-copy-chord="${escapeAttr(song.chord)}">ก๊อปคอร์ด</button>` : ''}
+          </div>
           <h3 class="card-title">${escapeHtml(song.title)}</h3>
           <div class="meta">ศิลปิน: ${escapeHtml(song.artist || '-')}</div>
-          ${song.chord ? `<div class="chord-scroll">${escapeHtml(song.chord)}</div>` : ''}
-          ${renderPlayerHtml(song.url, song.id)}
+          ${song.chord ? `<div class="chord-wrap"><div class="chord-scroll">${escapeHtml(song.chord)}</div></div>` : ''}
+          ${renderPlayerHtml(song, song.url)}
           <div class="card-foot">
             ${safeUrl ? `<a href="${escapeAttr(safeUrl.toString())}" target="_blank" rel="noopener noreferrer"><button type="button" class="cyan-btn">${escapeHtml(getOpenButtonLabel(platform))}</button></a>` : ''}
             ${allowManage ? `<button type="button" class="danger-btn" data-delete-id="${escapeAttr(song.id)}">ลบเพลง</button>` : ''}
           </div>
         `;
         grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('button[data-copy-chord]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const text = btn.getAttribute('data-copy-chord') || '';
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {}
+          const oldLabel = btn.textContent;
+          btn.textContent = 'ก๊อปแล้ว';
+          setTimeout(() => { btn.textContent = oldLabel; }, 1200);
+        });
       });
 
       grid.querySelectorAll('button[data-delete-id]').forEach(btn => {
@@ -1105,6 +1338,42 @@
       });
 
       bindAudioContinuousPlay(grid);
+    }
+
+    const viewModeBtn = document.getElementById('viewModeBtn');
+    if (viewModeBtn) {
+      viewModeBtn.addEventListener('click', () => {
+        isListView = !isListView;
+        viewModeBtn.textContent = isListView ? 'มุมมอง: รายการ' : 'มุมมอง: การ์ด';
+        renderSongs();
+      });
+    }
+
+    const miniPlayPauseBtn = document.getElementById('miniPlayPauseBtn');
+    if (miniPlayPauseBtn) {
+      miniPlayPauseBtn.addEventListener('click', () => {
+        if (!activeAudioEl) return;
+        if (activeAudioEl.paused) {
+          activeAudioEl.play().catch(() => {});
+        } else {
+          activeAudioEl.pause();
+        }
+        syncMiniDock();
+      });
+    }
+
+    const miniNextBtn = document.getElementById('miniNextBtn');
+    if (miniNextBtn) {
+      miniNextBtn.addEventListener('click', () => {
+        if (!activeAudioList.length) return;
+        const nextIdx = (activeAudioIndex + 1) % activeAudioList.length;
+        const nextAudio = activeAudioList[nextIdx];
+        if (nextAudio) {
+          const nextCard = nextAudio.closest('.card');
+          if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          nextAudio.play().catch(() => {});
+        }
+      });
     }
 
     document.querySelectorAll('[data-close]').forEach(btn => {
