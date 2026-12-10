@@ -64,8 +64,8 @@
     }
 
     .avatar {
-      width: 54px;
-      height: 54px;
+      width: 56px;
+      height: 56px;
       border-radius: 17px;
       display: grid;
       place-items: center;
@@ -74,7 +74,15 @@
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #050b16;
       flex-shrink: 0;
+      overflow: hidden;
       box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     h1 {
@@ -843,8 +851,13 @@
           <label for="profileSubtitleInput">คำโปรยใต้ชื่อคลัง</label>
           <input type="text" id="profileSubtitleInput" placeholder="คลังเพลงโปรดออนไลน์" />
         </div>
+        <div class="field">
+          <label for="profileAvatarInput">ลิงก์รูปโปรไฟล์ (Avatar URL)</label>
+          <input type="url" id="profileAvatarInput" placeholder="https://.../avatar.jpg" />
+        </div>
         <div class="auth-msg" id="settingsMsg"></div>
         <div class="modal-actions">
+          <button type="button" id="clearAvatarBtn">ลบรูป</button>
           <button type="button" data-close="settingsModal">ยกเลิก</button>
           <button type="submit" class="primary-btn" id="saveSettingsBtn">บันทึกการตั้งค่า</button>
         </div>
@@ -942,9 +955,9 @@
     function loadLocalProfile() {
       try {
         const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
-        return raw ? JSON.parse(raw) : { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+        return raw ? JSON.parse(raw) : { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์', avatar_url: '' };
       } catch {
-        return { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+        return { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์', avatar_url: '' };
       }
     }
 
@@ -1018,6 +1031,16 @@
       return currentUser.id === viewedProfile.user_id;
     }
 
+    function renderAvatar(avatarEl, prof, fallbackLetter) {
+      if (!avatarEl) return;
+      const safeAvatar = parseSafeUrl(prof?.avatar_url);
+      if (safeAvatar) {
+        avatarEl.innerHTML = `<img src="${escapeAttr(safeAvatar.toString())}" alt="รูปโปรไฟล์" onerror="this.parentElement.textContent='${escapeAttr(fallbackLetter)}'" />`;
+      } else {
+        avatarEl.textContent = fallbackLetter;
+      }
+    }
+
     function updateUiState() {
       const authOpenBtn = document.getElementById('authOpenBtn');
       const logoutBtn = document.getElementById('logoutBtn');
@@ -1032,7 +1055,8 @@
       }
 
       const clean = (viewedProfile.username || 'M').trim();
-      if (avatarEl) avatarEl.textContent = (clean[0] || 'M').toUpperCase();
+      const firstLetter = (clean[0] || 'M').toUpperCase();
+      renderAvatar(avatarEl, viewedProfile, firstLetter);
       if (profileLabelEl) profileLabelEl.textContent = 'คลังเพลงของ: ' + (viewedProfile.username || 'ฉัน');
       if (subtitleEl) subtitleEl.textContent = viewedProfile.subtitle || 'คลังเพลงโปรดออนไลน์';
 
@@ -1072,7 +1096,8 @@
       const fallbackProf = {
         user_id: user.id,
         username: baseFallback,
-        subtitle: 'คลังเพลงโปรดออนไลน์'
+        subtitle: 'คลังเพลงโปรดออนไลน์',
+        avatar_url: ''
       };
       if (!sb || !user) return fallbackProf;
 
@@ -1128,7 +1153,11 @@
     }
 
     async function loadVaultByProfile(profileRow) {
-      viewedProfile = profileRow || loadLocalProfile();
+      const localProf = loadLocalProfile();
+      viewedProfile = {
+        ...(profileRow || localProf),
+        avatar_url: (profileRow && profileRow.avatar_url) || localProf.avatar_url || ''
+      };
       saveLocalProfile(viewedProfile);
 
       if (viewedProfile && viewedProfile.username) {
@@ -1171,7 +1200,7 @@
         if (event === 'SIGNED_OUT' || !session?.user) {
           currentUser = null;
           myProfile = null;
-          viewedProfile = { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+          viewedProfile = { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์', avatar_url: '' };
           songs = [];
           updateUiState();
           return;
@@ -1698,7 +1727,7 @@
         }
         currentUser = null;
         myProfile = null;
-        viewedProfile = { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+        viewedProfile = { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์', avatar_url: '' };
         songs = [];
         try {
           localStorage.removeItem(LOCAL_SONGS_KEY);
@@ -1808,7 +1837,16 @@
         const prof = (currentUser && myProfile) ? myProfile : (viewedProfile || loadLocalProfile());
         document.getElementById('profileUsernameInput').value = prof.username || '';
         document.getElementById('profileSubtitleInput').value = prof.subtitle || '';
+        document.getElementById('profileAvatarInput').value = prof.avatar_url || '';
         openModal('settingsModal');
+      });
+    }
+
+    const clearAvatarBtn = document.getElementById('clearAvatarBtn');
+    if (clearAvatarBtn) {
+      clearAvatarBtn.addEventListener('click', () => {
+        const input = document.getElementById('profileAvatarInput');
+        if (input) input.value = '';
       });
     }
 
@@ -1820,6 +1858,7 @@
         const rawName = document.getElementById('profileUsernameInput').value.trim();
         const username = sanitizeUsername(rawName, 'my-vault');
         const subtitle = document.getElementById('profileSubtitleInput').value.trim() || 'คลังเพลงโปรดออนไลน์';
+        const avatarUrl = document.getElementById('profileAvatarInput').value.trim();
         const saveBtn = document.getElementById('saveSettingsBtn');
         if (saveBtn) saveBtn.disabled = true;
 
@@ -1838,7 +1877,7 @@
               return;
             }
 
-            myProfile = data || { ...existingProf, username, subtitle };
+            myProfile = { ...(data || existingProf), username, subtitle, avatar_url: avatarUrl };
             viewedProfile = myProfile;
             saveLocalProfile(myProfile);
             try {
@@ -1849,7 +1888,7 @@
             updateUiState();
             closeModal('settingsModal');
           } else {
-            const updatedLocal = { ...(viewedProfile || loadLocalProfile()), username, subtitle };
+            const updatedLocal = { ...(viewedProfile || loadLocalProfile()), username, subtitle, avatar_url: avatarUrl };
             viewedProfile = updatedLocal;
             saveLocalProfile(updatedLocal);
             updateUiState();
