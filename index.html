@@ -1621,14 +1621,20 @@
 
   function closeModal(id) {
     document.getElementById(id).classList.remove("active");
-  }
-
-  window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
-// 1. สั่งปิดหน้าต่าง/UI อัตโนมัติหลังกดปุ่มสมัครหรือบันทึก
-function forceCloseAuthAndOwnerModals() {
-  document.querySelectorAll('.modal.active, [class*="modal"].active, [id*="modal"].active').forEach((el) => {
-    el.classList.remove('active');
-    if (el.style.display === 'flex' || el.style.display === 'block') {
+  } function forceCloseAuthAndOwnerModals() {
+  const candidates = document.querySelectorAll(
+    '.modal, [class*="modal"], [id*="modal"], [class*="drawer"], [class*="popup"], [class*="overlay"]'
+  );
+  candidates.forEach((el) => {
+    const text = el.textContent || '';
+    if (
+      el.classList.contains('active') ||
+      text.includes('ระบบเจ้าของเว็บ') ||
+      text.includes('รหัสเชิญ') ||
+      text.includes('สมัคร')
+    ) {
+      el.classList.remove('active', 'show', 'open');
+      el.classList.add('hidden');
       el.style.display = 'none';
     }
   });
@@ -1639,7 +1645,6 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   const label = (btn.textContent || '').trim();
 
-  // ดักปุ่มสมัคร / สร้างโปรไฟล์ / บันทึกการตั้งค่า
   if (
     label.includes('สมัคร') ||
     label.includes('สร้างโปรไฟล์') ||
@@ -1652,12 +1657,10 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// 2. ซ่อน/เปิด UI ระบบเจ้าของเว็บผ่าน ?owner=1 (ถ้าไม่ใส่ ?owner=1 จะซ่อนไว้ก่อน)
 function syncOwnerUiVisibility() {
   const showOwner = new URLSearchParams(window.location.search).get('owner') === '1';
   const targets = document.querySelectorAll('[id*="owner"], [class*="owner-panel"], [class*="owner-bar"]');
   targets.forEach((el) => {
-    // ข้าม modal ตอนที่ถูกสั่งเปิดด้วยปุ่มเอง แต่ซ่อนปุ่ม/กล่องทางเข้าหลักถ้าไม่ได้ใส่ ?owner=1
     if (!el.classList.contains('modal') && !el.id.toLowerCase().includes('modal')) {
       el.style.display = showOwner ? '' : 'none';
     }
@@ -1667,6 +1670,7 @@ function syncOwnerUiVisibility() {
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(syncOwnerUiVisibility, 120);
 });
+ window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
 </script>
 </body>
 </html>
