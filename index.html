@@ -1718,7 +1718,7 @@ window.addEventListener('DOMContentLoaded', () => {
     e.stopImmediatePropagation();
   }
 
-  const entered = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ (594411):');
+  const entered = window.prompt('กรอกรหัสผ่านสำหรับเจ้าของเว็บ ):');
   if (entered === '') {
     localStorage.setItem('OWNER_UNLOCKED', '1');
     if (modalBox) {
