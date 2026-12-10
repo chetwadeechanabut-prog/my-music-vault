@@ -1,1742 +1,542 @@
 <!DOCTYPE html>
-<html lang="th" class="dark">
+<html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Music Vault - คลังเพลงโปรด & เครดิตที่มา</title>
-    <!-- โหลด Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- โหลด Font Awesome สำหรับไอคอน -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- โหลดฟอนต์ภาษาไทย Prompt -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Prompt', 'sans-serif'],
-                    },document.addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  const label = (btn.textContent || '').trim();
-
-  if (label === 'ปลดล็อก' || label.includes('เจ้าของเว็บ')) {
-    const modalBox = btn.closest('.modal, [class*="modal"], [id*="modal"], [class*="popup"], [class*="dialog"]');
-    const isUnlockPrompt =
-      label === 'ปลดล็อก' ||
-      (modalBox && (modalBox.textContent || '').includes('รหัสผ่าน'));
-
-    if (isUnlockPrompt && label === 'ปลดล็อก') {
-      const existingInput = modalBox ? modalBox.querySelector('input') : null;
-      if (!existingInput || !existingInput.value) {
-        e.preventDefault();
-        e.stopPropagation();
-        const entered = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ (594411):');
-        if (entered === '594411') {
-          localStorage.setItem('OWNER_UNLOCKED', '1');
-          if (modalBox) {
-            modalBox.classList.remove('active', 'show', 'open');
-            modalBox.classList.add('hidden');
-            modalBox.style.display = 'none';
-          }
-          document.querySelectorAll('[id*="owner"], [class*="owner-panel"], [class*="owner-bar"]').forEach((el) => {
-            el.style.display = '';
-          });
-        } else if (entered !== null) {
-          alert('รหัสผ่านไม่ถูกต้อง');
-        }
-      }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Music Vault - คลังเพลง</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #1a2333;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --border: rgba(255, 255, 255, 0.08);
+      --danger: #ef4444;
+      --ok: #22c55e;
     }
-  }
-});
-                    colors: {
-                        vault: {
-                            bg: '#090b10',
-                            card: '#131722',
-                            cardHover: '#191f2e',
-                            border: '#242b3d',
-                            accent: '#10b981',
-                            suno: '#f59e0b',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            background-color: #090b10;
-            color: #f1f5f9;
-            font-family: 'Prompt', sans-serif;
-            overflow-x: hidden;
-        }
-        ::-webkit-scrollbar {
-            width: 7px;
-            height: 7px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #090b10;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #242b3d;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #38435e;
-        }
-        @keyframes spin-slow {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        .animate-vinyl {
-            animation: spin-slow 14s linear infinite;
-        }
-        .glass-header {
-            background: rgba(9, 11, 16, 0.88);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-        }
-        audio {
-            height: 40px;
-            border-radius: 12px;
-            width: 100%;
-            filter: invert(90%) hue-rotate(180deg) brightness(95%) contrast(90%);
-        }
-    </style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .profile-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .sub-status {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: var(--text);
+    }
+    button {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: rgba(255, 255, 255, 0.25); }
+    button.primary {
+      background: var(--accent);
+      color: #111827;
+      font-weight: 700;
+      border-color: transparent;
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .hero {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(56, 189, 248, 0.08));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .hero h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .owner-only { display: none; }
+    body.owner-unlocked .owner-only { display: inline-flex; }
+    body.owner-unlocked .owner-only-block { display: block; }
+    .owner-only-block { display: none; }
+    .badge-owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tabs button.active {
+      background: var(--accent);
+      color: #111827;
+      font-weight: 700;
+      border-color: transparent;
+    }
+    .search-box {
+      flex: 1 1 240px;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title { font-weight: 700; font-size: 1.05rem; margin: 0; }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .empty {
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { margin: 0; font-size: 1.2rem; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.85rem; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200"> <!-- ================= ระบบโปรไฟล์ส่วนตัว / แชร์โปรไฟล์ / ล็อกเจ้าของเว็บ ================= -->
-<style>
-  .mv-sys-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    background: #131722;
-    border-bottom: 1px solid #242b3d;
-    color: #f1f5f9;
-    font-family: 'Prompt', sans-serif;
-    width: 100%;
-    z-index: 50;
-  }
-  .mv-btn {
-    padding: 7px 13px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    font-family: 'Prompt', sans-serif;
-    transition: opacity 0.15s;
-  }
-  .mv-btn:hover { opacity: 0.9; }
-  .mv-btn-share { background: #10b981; color: #fff; }
-  .mv-btn-owner { background: #f59e0b; color: #111; }
-  .mv-btn-switch { background: #242b3d; color: #f1f5f9; }
-  .mv-btn-danger { background: #ef4444; color: #fff; }
-
-  .mv-fab-plus {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    border: none;
-    background: #10b981;
-    color: #fff;
-    font-size: 30px;
-    font-weight: bold;
-    line-height: 1;
-    cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-    z-index: 9990;
-  }
-  .mv-fab-plus:hover { background: #059669; }
-
-  .mv-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(9, 11, 16, 0.82);
-    justify-content: center;
-    align-items: center;
-    z-index: 9999;
-    padding: 16px;
-    font-family: 'Prompt', sans-serif;
-  }
-  .mv-modal.active { display: flex; }
-  .mv-box {
-    background: #131722;
-    border: 1px solid #242b3d;
-    color: #f1f5f9;
-    padding: 20px;
-    border-radius: 14px;
-    width: 100%;
-    max-width: 400px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-  }
-  .mv-box h3 { margin: 0 0 8px; font-size: 17px; }
-  .mv-input {
-    width: 100%;
-    padding: 10px;
-    margin: 6px 0 14px;
-    border-radius: 8px;
-    border: 1px solid #242b3d;
-    background: #090b10;
-    color: #f1f5f9;
-    font-family: 'Prompt', sans-serif;
-    box-sizing: border-box;
-  }
-  .mv-row { display: flex; gap: 8px; justify-content: flex-end; }
-  .mv-owner-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 10px;
-    background: #090b10;
-    border: 1px solid #242b3d;
-    border-radius: 8px;
-    margin-bottom: 6px;
-    font-size: 13px;
-  }
-  .mv-song-card {
-    background: #131722;
-    border: 1px solid #242b3d;
-    padding: 12px 14px;
-    border-radius: 10px;
-    margin-bottom: 10px;
-    color: #f1f5f9;
-    font-family: 'Prompt', sans-serif;
-  }
-</style>
-
-<!-- แถบควบคุมด้านบนสุดของหน้าเว็บ -->
-<div class="mv-sys-bar">
-  <div>
-    <strong id="displayRoomTitle" style="font-size: 14px;">กำลังโหลดโปรไฟล์...</strong>
-    <div id="displayRoomMode" style="font-size: 12px; color: #94a3b8;"></div>
-  </div>
-  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-    <button type="button" class="mv-btn mv-btn-share" onclick="openShareModal()">🔗 แชร์โปรไฟล์</button>
-    <button type="button" class="mv-btn mv-btn-switch" onclick="openCreateOrSwitchModal()">👤 หน้าของฉัน / สลับหน้า</button>
-    <button type="button" class="mv-btn mv-btn-owner" onclick="openOwnerModal()">🔒 เจ้าของเว็บ</button>
-  </div>
-</div>
-
-<!-- กล่องแสดงเพลงที่อัปจากปุ่ม + -->
-<div id="roomSongsContainer" style="max-width: 900px; width: 100%; margin: 12px auto 0; padding: 0 16px;"></div>
-
-<!-- ปุ่ม + มุมขวาล่างสำหรับอัปโหลดไฟล์เพลง -->
-<button type="button" id="btnPlusUploadSong" class="mv-fab-plus" title="อัปโหลดไฟล์เพลง" onclick="openUploadSongModal()">+</button>
-
-<!-- 1. หน้าต่างสร้างหน้าใหม่ / สลับหน้า -->
-<div id="modalCreateRoom" class="mv-modal">
-  <div class="mv-box">
-    <h3>สร้างหรือเข้าหน้าโปรไฟล์ของคุณ</h3>
-    <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">หน้านี้จะแยกเป็นของคุณคนเดียว ไม่ปนกับของคนอื่น</p>
-    <label style="font-size: 13px;">ชื่อโปรไฟล์ (ภาษาอังกฤษหรือตัวเลข):</label>
-    <input type="text" id="newRoomId" class="mv-input" placeholder="เช่น somchai99">
-    <label style="font-size: 13px;">รหัส PIN ส่วนตัว:</label>
-    <input type="password" id="newRoomPin" class="mv-input" placeholder="ตั้งรหัส 4-6 ตัว">
-    <div id="inviteCodeWrap" style="display:none;">
-      <label style="font-size: 13px; color:#fbbf24;">รหัสเชิญจากเจ้าของเว็บ:</label>
-      <input type="text" id="inputInviteCode" class="mv-input" placeholder="กรอกรหัสเชิญ">
-    </div>
-    <div class="mv-row">
-      <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalCreateRoom')">ปิด</button>
-      <button type="button" class="mv-btn mv-btn-share" onclick="createUserRoom()">ตกลง</button>
-    </div>
-  </div>
-</div>
-
-<!-- 2. หน้าต่างแชร์โปรไฟล์ -->
-<div id="modalShare" class="mv-modal">
-  <div class="mv-box">
-    <h3>🔗 แชร์โปรไฟล์นี้</h3>
-    <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">ส่งลิงก์นี้ให้เพื่อน เพื่อเข้ามาดูและฟังเพลงในหน้าของคุณ</p>
-    <input type="text" id="shareUrlInput" class="mv-input" readonly>
-    <div class="mv-row">
-      <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalShare')">ปิด</button>
-      <button type="button" class="mv-btn mv-btn-share" onclick="copyShareUrl()">คัดลอกลิงก์</button>
-    </div>
-  </div>
-</div>
-
-<!-- 3. หน้าต่างอัปโหลดไฟล์เพลงจากปุ่ม + -->
-<div id="modalUploadSong" class="mv-modal">
-  <div class="mv-box">
-    <h3>➕ อัปโหลดไฟล์เพลง</h3>
-    <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">เลือกไฟล์เพลงจากเครื่องเพื่อแปะลงในหน้านี้</p>
-    <label style="font-size: 13px;">ชื่อเพลง (เว้นว่างได้ ระบบจะใช้ชื่อไฟล์แทน):</label>
-    <input type="text" id="uploadSongTitle" class="mv-input" placeholder="เช่น เพลงของฉัน">
-    <label style="font-size: 13px;">เลือกไฟล์เสียง (MP3, WAV, M4A, OGG):</label>
-    <input type="file" id="uploadSongFile" class="mv-input" accept="audio/*">
-    <div class="mv-row">
-      <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalUploadSong')">ยกเลิก</button>
-      <button type="button" class="mv-btn mv-btn-share" onclick="submitUploadedSong()">เพิ่มเพลง</button>
-    </div>
-  </div>
-</div>
-
-<!-- 4. หน้าต่างล็อกตั้งค่าเจ้าของเว็บ -->
-<div id="modalOwner" class="mv-modal">
-  <div class="mv-box">
-    <h3>🔒 ระบบเจ้าของเว็บ</h3>
-    <div id="ownerAuthStep">
-      <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">กรอกรหัสผ่านเจ้าของเว็บเพื่อปลดล็อกการตั้งค่า:</p>
-      <input type="password" id="ownerPassInput" class="mv-input" placeholder="กรอกรหัสผ่านเจ้าของเว็บ">
-      <div class="mv-row">
-        <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalOwner')">ยกเลิก</button>
-        <button type="button" class="mv-btn mv-btn-owner" onclick="verifyOwnerPass()">ปลดล็อก</button>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="profile-title" id="profileLabel">โปรไฟล์: sadoday1</div>
+        <div class="sub-status" id="ownerStatusText">โหมดผู้ชมทั่วไป</div>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="shareBtn">แชร์โปรไฟล์</button>
+        <button type="button" id="ownerToggleBtn">เจ้าของเว็บ</button>
       </div>
     </div>
-    <div id="ownerPanelStep" style="display:none;">
-      <label style="font-size: 13px;">รหัสเชิญก่อนสร้างหน้าใหม่ (เว้นว่าง = ใครก็สร้างได้):</label>
-      <input type="text" id="cfgInviteCode" class="mv-input" placeholder="เช่น VIP2026">
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; font-size: 13px;">
-        <input type="checkbox" id="cfgAllowCreate" checked> อนุญาตให้คนอื่นสร้างหน้าใหม่ได้
-      </label>
-      <button type="button" class="mv-btn mv-btn-share" style="width:100%; margin-bottom:14px;" onclick="saveOwnerSettings()">บันทึกการตั้งค่าเว็บ</button>
-      <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">รายชื่อโปรไฟล์ทั้งหมดในระบบ:</div>
-      <div id="ownerRoomList" style="max-height: 150px; overflow-y: auto; margin-bottom: 12px;"></div>
-      <div class="mv-row">
-        <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalOwner')">ปิดหน้าต่าง</button>
+
+    <section class="hero">
+      <div>
+        <h1 id="vaultTitle">My Music Vault</h1>
+        <p id="vaultSubtitle">คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมคอร์ดและเครดิต</p>
       </div>
-    </div>
-  </div>
-</div>
-
-    <!-- ========================================== -->
-    <!-- HEADER: แสดงชื่อเจ้าของคลังเพลง & ปุ่มจัดการ    -->
-    <!-- ========================================== -->
-    <header class="sticky top-0 z-40 glass-header border-b border-vault-border">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:h-20 flex flex-wrap items-center justify-between gap-3">
-            <!-- โลโก้ & ชื่อเจ้าของเว็บ -->
-            <div class="flex items-center gap-3.5">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
-                    <i class="fa-solid fa-compact-disc text-white text-xl sm:text-2xl animate-vinyl"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
-                            My Music Vault
-                        </h1>
-                        <span id="headerOwnerBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            <i class="fa-solid fa-user-check text-[10px]"></i>
-                            <span>ดูแลและรวบรวมโดย <strong id="headerOwnerName">คลังเพลงส่วนตัวของฉัน</strong></span>
-                        </span>
-                    </div>
-                    <p id="headerSubtitle" class="text-xs text-slate-400 mt-0.5 line-clamp-1">
-                        คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมเครดิตลิขสิทธิ์ชัดเจน
-                    </p>
-                </div>
-            </div>
-
-            <!-- ปุ่มควบคุมมุมขวาบน -->
-            <div class="flex items-center gap-2 sm:gap-2.5 ml-auto sm:ml-0">
-                <!-- ปุ่มตั้งค่าเจ้าของเว็บ -->
-                <button onclick="openOwnerModal()" class="px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-vault-card hover:bg-vault-cardHover border border-vault-border text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
-                    <i class="fa-solid fa-gear text-emerald-400"></i>
-                    <span>ตั้งค่าเจ้าของเว็บ</span>
-                </button>
-
-                <!-- ปุ่มสำรองข้อมูล -->
-                <button onclick="openBackupModal()" title="สำรอง / นำเข้าข้อมูล JSON" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-vault-card hover:bg-vault-cardHover border border-vault-border text-slate-300 text-xs sm:text-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-database text-slate-400"></i>
-                    <span class="hidden md:inline">สำรองข้อมูล</span>
-                </button>
-
-                <!-- ปุ่มเพิ่มเพลงหลัก -->
-                <button onclick="openAddModal()" class="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition transform active:scale-95 flex items-center gap-1.5">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>แปะเพลงใหม่</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- ========================================== -->
-    <!-- FILTER & SEARCH: ตัวกรองแหล่งที่มา & ค้นหา     -->
-    <!-- ========================================== -->
-    <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-4">
-        <div class="bg-vault-card/70 border border-vault-border rounded-2xl p-4 flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center">
-            <!-- แท็บกรองตามแพลตฟอร์ม -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-                <button data-filter="all" onclick="setFilter('all')" class="filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-emerald-500 text-slate-950 shadow-sm">
-                    <i class="fa-solid fa-layer-group mr-1.5"></i>ทั้งหมด (<span id="count-all">0</span>)
-                </button>
-                <button data-filter="suno" onclick="setFilter('suno')" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-vault-bg text-slate-300 hover:bg-vault-cardHover border border-vault-border">
-                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-1.5"></i>Suno AI (<span id="count-suno">0</span>)
-                </button>
-                <button data-filter="youtube" onclick="setFilter('youtube')" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-vault-bg text-slate-300 hover:bg-vault-cardHover border border-vault-border">
-                    <i class="fa-brands fa-youtube text-red-500 mr-1.5"></i>YouTube (<span id="count-youtube">0</span>)
-                </button>
-                <button data-filter="spotify" onclick="setFilter('spotify')" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-vault-bg text-slate-300 hover:bg-vault-cardHover border border-vault-border">
-                    <i class="fa-brands fa-spotify text-green-500 mr-1.5"></i>Spotify (<span id="count-spotify">0</span>)
-                </button>
-                <button data-filter="other" onclick="setFilter('other')" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-vault-bg text-slate-300 hover:bg-vault-cardHover border border-vault-border">
-                    <i class="fa-solid fa-file-audio text-sky-400 mr-1.5"></i>ไฟล์เสียง/อื่นๆ (<span id="count-other">0</span>)
-                </button>
-            </div>
-
-            <!-- ช่องค้นหา -->
-            <div class="relative w-full lg:w-80">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                <input type="text" id="searchInput" oninput="renderSongs()" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด, เครดิต..." 
-                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
-            </div>
-        </div>
+      <div class="btn-row">
+        <button type="button" class="owner-only" id="openSettingsBtn">ตั้งค่าเจ้าของเว็บ</button>
+        <button type="button" class="owner-only" id="backupBtn">สำรองข้อมูล</button>
+        <button type="button" class="owner-only primary" id="openAddSongBtn">+ แปะเพลงใหม่</button>
+      </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- MAIN GRID: รายการการ์ดเพลงทั้งหมด             -->
-    <!-- ========================================== -->
-    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 flex-1">
-        <div id="songGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <!-- การ์ดเพลงถูกเรนเดอร์ด้วย JS -->
-        </div>
-
-        <!-- กรณีไม่พบเพลง -->
-        <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
-            <div class="w-20 h-20 rounded-full bg-vault-card border border-vault-border flex items-center justify-center mb-4 text-slate-500 text-3xl">
-                <i class="fa-solid fa-music"></i>
-            </div>
-            <h3 class="text-lg font-semibold text-slate-200">ยังไม่มีเพลงในหมวดหมู่นี้</h3>
-            <p class="text-sm text-slate-400 mt-1 max-w-md">กดปุ่ม "+ แปะเพลงใหม่" ด้านบนเพื่อเพิ่มเพลงจาก Suno AI, YouTube, Spotify, SoundCloud หรืออัปโหลดไฟล์เสียงของคุณเอง</p>
-            <button onclick="openAddModal()" class="mt-5 px-5 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-sm font-medium transition">
-                + เพิ่มเพลงแรกของคุณ
-            </button>
-        </div>
-    </main>
-
-    <!-- ========================================== -->
-    <!-- FOOTER: แสดงชื่อเจ้าของเว็บ & คำชี้แจงสิทธิ์     -->
-    <!-- ========================================== -->
-    <footer class="border-t border-vault-border mt-12 py-6 bg-vault-card/30 px-4">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>ดูแลและรวบรวมโดย <strong id="footerOwnerName" class="text-slate-200">คลังเพลงส่วนตัวของฉัน</strong></span>
-            </div>
-            <p class="text-slate-500 text-center sm:text-right">
-                My Music Vault • แยกสิทธิ์ผู้ดูแลคลังเพลงออกจากลิขสิทธิ์ต้นฉบับของแต่ละแพลตฟอร์มอย่างชัดเจน
-            </p>
-        </div>
-    </footer>
-
-    <!-- ========================================== -->
-    <!-- MODAL 1: ตั้งค่าเจ้าของเว็บ / นามแฝง          -->
-    <!-- ========================================== -->
-    <div id="ownerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-vault-card border border-vault-border rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-vault-border flex items-center justify-between bg-vault-bg/50">
-                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-user-gear text-emerald-400"></i>
-                    <span>ตั้งค่าเจ้าของเว็บ / ผู้ดูแลคลังเพลง</span>
-                </h2>
-                <button onclick="closeOwnerModal()" class="w-8 h-8 rounded-full bg-vault-bg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form onsubmit="handleSaveOwner(event)" class="p-6 space-y-4">
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                        ชื่อเจ้าของเว็บ / นามแฝง <span class="text-rose-400">*</span>
-                    </label>
-                    <input type="text" id="inputOwnerName" required placeholder="เช่น คลังเพลงของต้น, DJ Studio, นามแฝงของคุณ..."
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1.5">
-                        คำอธิบายใต้หัวเว็บ (Subtitle / Tagline)
-                    </label>
-                    <input type="text" id="inputOwnerSubtitle" placeholder="เช่น พื้นที่รวมเพลงโปรด คอร์ดกีตาร์ และเครดิตลิขสิทธิ์ต้นฉบับ"
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                </div>
-
-                <div class="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-[11px] text-slate-400 leading-relaxed">
-                    <i class="fa-solid fa-circle-info text-emerald-400 mr-1"></i>
-                    ชื่อนี้จะแสดงที่แถบด้านบน (Header) และด้านล่าง (Footer) ในฐานะ "ดูแลและรวบรวมโดย [ชื่อของคุณ]" ส่วนลิขสิทธิ์ของแต่ละเพลงจะยังคงอ้างอิงตามเครดิตต้นฉบับแยกต่างหาก
-                </div>
-
-                <div class="pt-2 flex items-center justify-end gap-2.5">
-                    <button type="button" onclick="closeOwnerModal()" class="px-4 py-2 rounded-xl bg-vault-bg hover:bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium transition">
-                        ยกเลิก
-                    </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition">
-                        บันทึกชื่อเจ้าของเว็บ
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL 2: เพิ่ม / แก้ไข เพลงใหม่                -->
-    <!-- ========================================== -->
-    <div id="addSongModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-vault-card border border-vault-border rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden my-auto">
-            <div class="px-6 py-4 border-b border-vault-border flex items-center justify-between bg-vault-bg/50">
-                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-circle-plus text-emerald-400"></i>
-                    <span id="modalTitle">แปะเพลงใหม่ลงคลัง</span>
-                </h2>
-                <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-vault-bg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="songForm" onsubmit="handleSaveSong(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
-                <input type="hidden" id="editSongId" value="">
-
-                <!-- เลือกโหมด: ลิงก์ vs อัปโหลดไฟล์ -->
-                <div class="grid grid-cols-2 gap-2 p-1 bg-vault-bg rounded-xl border border-vault-border">
-                    <button type="button" id="tabUrlMode" onclick="switchInputMode('url')" class="py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500 text-slate-950 transition">
-                        <i class="fa-solid fa-link mr-1.5"></i>วางลิงก์ (Suno / YT / Spotify / Direct)
-                    </button>
-                    <button type="button" id="tabFileMode" onclick="switchInputMode('file')" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">
-                        <i class="fa-solid fa-upload mr-1.5"></i>อัปโหลดไฟล์ (.mp3 / .wav / .ogg)
-                    </button>
-                </div>
-
-                <!-- ช่องวาง URL -->
-                <div id="urlInputGroup" class="space-y-2">
-                    <label class="block text-xs font-medium text-slate-300">
-                        ลิงก์เพลงต้นฉบับ <span class="text-rose-400">*</span>
-                    </label>
-                    <input type="url" id="songUrl" oninput="autoDetectSource()" placeholder="วางลิงก์ suno.com/song/..., youtube.com/..., open.spotify.com/..., soundcloud.com/ หรือ .mp3" 
-                        class="w-full px-4 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
-                    
-                    <div id="detectedPlatformBadge" class="hidden items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-emerald-300">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span id="detectedText">ตรวจพบแพลตฟอร์ม...</span>
-                    </div>
-                </div>
-
-                <!-- ช่องอัปโหลดไฟล์เสียง -->
-                <div id="fileInputGroup" class="hidden space-y-2">
-                    <label class="block text-xs font-medium text-slate-300">
-                        เลือกไฟล์เสียงจากเครื่อง (.mp3, .wav, .ogg) <span class="text-rose-400">*</span>
-                    </label>
-                    <input type="file" id="songFile" accept="audio/*" onchange="handleFileSelect(event)"
-                        class="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/15 file:text-emerald-400 hover:file:bg-emerald-500/25 bg-vault-bg border border-vault-border rounded-xl cursor-pointer">
-                    <p class="text-[11px] text-slate-500">* ไฟล์เสียงที่เลือกจะเล่นผ่านเครื่องเล่น HTML5 ในเบราว์เซอร์ได้ทันที</p>
-                </div>
-
-                <!-- ชื่อเพลง & ศิลปิน -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อเพลง <span class="text-rose-400">*</span></label>
-                        <input type="text" id="songTitle" required placeholder="เช่น คืนข้ามปี (Acoustic AI)" 
-                            class="w-full px-3.5 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1.5">ศิลปิน / ผู้สร้างสรรค์ <span class="text-rose-400">*</span></label>
-                        <input type="text" id="songArtist" required placeholder="เช่น แต่งเนื้อร้องเอง / ชื่อศิลปิน" 
-                            class="w-full px-3.5 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-
-                <!-- ส่วนบังคับ: สถานะลิขสิทธิ์และเครดิตแหล่งที่มา -->
-                <div class="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/25 space-y-3">
-                    <label class="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        สถานะลิขสิทธิ์และเครดิตแหล่งที่มา (บังคับระบุทุกเพลง)
-                    </label>
-                    
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">แพลตฟอร์มต้นฉบับ</label>
-                            <select id="songPlatform" onchange="applyLicensePreset()" class="w-full px-3 py-2 rounded-xl bg-vault-bg border border-vault-border text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400">
-                                <option value="suno">✨ Suno AI (Suno.com)</option>
-                                <option value="youtube">▶️ YouTube</option>
-                                <option value="spotify">🟢 Spotify</option>
-                                <option value="soundcloud">☁️ SoundCloud</option>
-                                <option value="original">🎸 ไฟล์เสียง / แต่งเอง / อื่นๆ</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">หมวดหมู่ลิขสิทธิ์ / แหล่งที่มา</label>
-                            <select id="licensePreset" onchange="applyLicensePreset()" class="w-full px-3 py-2 rounded-xl bg-vault-bg border border-vault-border text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
-                                <option value="ai_hybrid">แต่งเนื้อร้องเอง • ดนตรีจาก Suno AI</option>
-                                <option value="ai_full">สร้างด้วย Suno AI (อ้างอิงสิทธิ์จาก Suno.com)</option>
-                                <option value="fav_yt">เพลงโปรดจาก YouTube / ลิขสิทธิ์เจ้าของผลงาน</option>
-                                <option value="fav_stream">เพลงโปรดจากแพลตฟอร์ม / ลิขสิทธิ์ต้นฉบับ</option>
-                                <option value="original_100">เพลงแต่งเอง 100%</option>
-                                <option value="custom">กำหนดข้อความเครดิตเอง...</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] text-slate-400 mb-1">ข้อความเครดิตลิขสิทธิ์ (แก้ไขได้ตามต้องการ) <span class="text-rose-400">*</span></label>
-                        <input type="text" id="songLicense" required value="แต่งเนื้อร้องเอง • ดนตรีจาก Suno AI (อ้างอิงสิทธิ์จาก Suno.com)"
-                            class="w-full px-3.5 py-2 rounded-xl bg-vault-bg border border-vault-border text-xs sm:text-sm text-amber-200 focus:outline-none focus:border-amber-400">
-                    </div>
-                </div>
-
-                <!-- ช่องเก็บเนื้อเพลง & คอร์ดกีตาร์ -->
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1.5 flex items-center justify-between">
-                        <span><i class="fa-solid fa-guitar text-emerald-400 mr-1"></i> เนื้อเพลง & คอร์ดกีตาร์ (ไม่บังคับ)</span>
-                        <span class="text-[11px] text-slate-500">จัดรูปแบบ Monospace อ่านคอร์ดง่าย</span>
-                    </label>
-                    <textarea id="songNotes" rows="4" placeholder="ตัวอย่าง:&#10;[G]          [D]         [Em]        [C]&#10;ลมพัดเบาๆ ในยามเย็น คิดถึงเรื่องราวที่ผ่านมา..." 
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-vault-bg border border-vault-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
-                </div>
-
-                <div class="pt-2 flex items-center justify-end gap-3">
-                    <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl bg-vault-bg hover:bg-slate-800 text-slate-300 text-sm font-medium transition">
-                        ยกเลิก
-                    </button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-emerald-500/20 transition">
-                        <i class="fa-solid fa-check mr-1.5"></i>บันทึกเพลงลงคลัง
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL 3: สำรองข้อมูล / นำเข้า JSON            -->
-    <!-- ========================================== -->
-    <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-vault-card border border-vault-border rounded-3xl w-full max-w-md shadow-2xl p-6 space-y-5">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-database text-emerald-400"></i>
-                    สำรอง & นำเข้าข้อมูล (JSON)
-                </h3>
-                <button onclick="closeBackupModal()" class="text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <p class="text-xs text-slate-400 leading-relaxed">
-                ข้อมูลเพลง คอร์ด และชื่อเจ้าของเว็บจะถูกบันทึกอัตโนมัติในเบราว์เซอร์ (LocalStorage) คุณสามารถส่งออกเป็นไฟล์ <code class="text-emerald-400">.json</code> เพื่อเก็บสำรองหรือย้ายไปเปิดเครื่องอื่นได้
-            </p>
-            <div class="grid grid-cols-1 gap-3">
-                <button onclick="exportData()" class="w-full py-3 px-4 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-medium text-sm flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-download"></i> ส่งออกข้อมูลทั้งหมด (Export JSON)
-                </button>
-                <label class="w-full py-3 px-4 rounded-xl bg-vault-bg hover:bg-vault-cardHover border border-vault-border text-slate-200 font-medium text-sm flex items-center justify-center gap-2 cursor-pointer transition">
-                    <i class="fa-solid fa-upload"></i> นำเข้าไฟล์สำรองข้อมูล (Import JSON)
-                    <input type="file" accept=".json" onchange="importData(event)" class="hidden">
-                </label>
-                <button onclick="resetToDefault()" class="w-full py-2 px-4 rounded-xl text-xs text-slate-500 hover:text-rose-400 transition">
-                    รีเซ็ตข้อมูลกลับเป็นเพลงตัวอย่างเริ่มต้น
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- กล่องแจ้งเตือน Toast -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <script>
-        // ==========================================
-        // 1. ค่าคงที่และข้อมูลเริ่มต้น (Default Data)
-        // ==========================================
-        const SONGS_STORAGE_KEY = 'my_music_vault_songs_v3';
-        const OWNER_STORAGE_KEY = 'my_music_vault_owner_v3';
-
-        let currentFilter = 'all';
-        let inputMode = 'url';
-        let uploadedAudioDataUrl = null;
-
-        // ข้อมูลเจ้าของเว็บเริ่มต้น
-        let ownerProfile = {
-            name: 'คลังเพลงส่วนตัวของฉัน',
-            subtitle: 'คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมเครดิตลิขสิทธิ์ชัดเจน'
-        };
-
-        // เพลงตัวอย่างเริ่มต้น 2 เพลง (Suno AI + YouTube พร้อมคอร์ดกีตาร์)
-        const defaultSongs = [
-            {
-                id: 'starter-suno-1',
-                title: 'คืนที่ดาวเต็มฟ้า (AI Acoustic Version)',
-                artist: 'แต่งเนื้อร้องเอง & ดนตรีจาก Suno AI',
-                platform: 'suno',
-                url: 'https://suno.com/song/8a9f2d4b-1234-4567-89ab-cdef01234567',
-                license: 'แต่งเนื้อร้องเอง • ดนตรีจาก Suno AI (อ้างอิงสิทธิ์จาก Suno.com)',
-                notes: 'Key: G Major | Tempo: 82 BPM\n\n[Intro]\n| G | D/F# | Em | C |\n\n[Verse 1]\n[G]           [D]          [Em]         [C]\nมองขึ้นไปบนฟ้าในคืนที่เงียบเหงา มีแสงดาวคอยปลอบใจ\n[G]           [D]          [Em]         [C]\nเสียงกีตาร์เบาๆ บรรเลงเรื่องราวที่ยังคงชัดเจนในความทรงจำ',
-                createdAt: Date.now() - 3600000
-            },
-            {
-                id: 'starter-yt-1',
-                title: 'Lofi Hip Hop Radio - Beats to Relax/Study to',
-                artist: 'Lofi Girl',
-                platform: 'youtube',
-                url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
-                license: 'เพลงโปรดจาก YouTube / ลิขสิทธิ์เจ้าของผลงาน (Lofi Girl Official)',
-                notes: 'คอร์ดแจมชิลล์ๆ วนทั้งเพลง:\n\n| Dm9 | G13 | Cmaj9 | A7alt |\n\n* เปิดคลอเวลาซ้อมโซโล่สเกล C Major / A Minor Pentatonic ได้ลื่นมาก',
-                createdAt: Date.now() - 7200000
-            }
-        ];
-
-        let songs = [];
-
-        // ==========================================
-        // 2. โหลดและบันทึกข้อมูลลง LocalStorage
-        // ==========================================
-        function initApp() {
-            try {
-                const savedOwner = localStorage.getItem(OWNER_STORAGE_KEY);
-                if (savedOwner) {
-                    ownerProfile = JSON.parse(savedOwner);
-                }
-            } catch (e) {
-                console.error('Owner load error:', e);
-            }
-
-            try {
-                const savedSongs = localStorage.getItem(SONGS_STORAGE_KEY);
-                if (savedSongs) {
-                    songs = JSON.parse(savedSongs);
-                } else {
-                    songs = [...defaultSongs];
-                    saveSongs();
-                }
-            } catch (e) {
-                console.error('Songs load error:', e);
-                songs = [...defaultSongs];
-            }
-
-            renderOwnerProfile();
-            renderSongs();
-        }
-
-        function saveOwner() {
-            try {
-                localStorage.setItem(OWNER_STORAGE_KEY, JSON.stringify(ownerProfile));
-            } catch (e) {
-                showToast('ไม่สามารถบันทึกข้อมูลเจ้าของเว็บได้', 'error');
-            }
-        }
-
-        function saveSongs() {
-            try {
-                localStorage.setItem(SONGS_STORAGE_KEY, JSON.stringify(songs));
-            } catch (e) {
-                showToast('พื้นที่จัดเก็บเต็ม หากอัปโหลดไฟล์เสียงขนาดใหญ่แนะนำให้ใช้ลิงก์แทนครับ', 'error');
-            }
-        }
-
-        // ==========================================
-        // 3. ระบบตั้งค่าเจ้าของเว็บ (Header & Footer)
-        // ==========================================
-        function renderOwnerProfile() {
-            document.getElementById('headerOwnerName').textContent = ownerProfile.name;
-            document.getElementById('footerOwnerName').textContent = ownerProfile.name;
-            document.getElementById('headerSubtitle').textContent = ownerProfile.subtitle || 'คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมเครดิตลิขสิทธิ์ชัดเจน';
-            document.title = `My Music Vault • ${ownerProfile.name}`;
-        }
-
-        function openOwnerModal() {
-            document.getElementById('inputOwnerName').value = ownerProfile.name;
-            document.getElementById('inputOwnerSubtitle').value = ownerProfile.subtitle;
-            const modal = document.getElementById('ownerModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeOwnerModal() {
-            const modal = document.getElementById('ownerModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function handleSaveOwner(event) {
-            event.preventDefault();
-            const newName = document.getElementById('inputOwnerName').value.trim();
-            const newSub = document.getElementById('inputOwnerSubtitle').value.trim();
-            if (!newName) return;
-
-            ownerProfile.name = newName;
-            ownerProfile.subtitle = newSub || 'คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมเครดิตลิขสิทธิ์ชัดเจน';
-            saveOwner();
-            renderOwnerProfile();
-            closeOwnerModal();
-            showToast(`อัปเดตชื่อเจ้าของคลังเพลงเป็น "${newName}" แล้ว!`, 'success');
-        }
-
-        // ==========================================
-        // 4. ตัวแปลงลิงก์เป็นเครื่องเล่นเพลง (Smart Embed & Fallback)
-        // ==========================================
-        function parseEmbedPlayer(song) {
-            const url = song.url || '';
-
-            // 1. Suno AI (suno.com/song/... หรือ suno.com/s/...)
-            if (song.platform === 'suno' || url.includes('suno.com') || url.includes('suno.ai')) {
-                const sunoMatch = url.match(/suno\.(?:com|ai)\/(?:song|s)\/([a-zA-Z0-9_-]+)/);
-                const songId = sunoMatch ? sunoMatch[1] : null;
-                
-                return `
-                    <div class="space-y-2">
-                        ${songId ? `
-                        <div class="relative w-full rounded-2xl overflow-hidden bg-slate-900 border border-amber-500/30">
-                            <iframe src="https://suno.com/embed/${songId}" class="w-full h-[152px]" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-                        </div>
-                        ` : ''}
-                        <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-500/15 via-slate-900 to-slate-900 border border-amber-500/30 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
-                                </div>
-                                <span class="text-[11px] text-amber-200/90 truncate">หากตัวเล่นด้านบนไม่แสดงผล กดฟังบนต้นฉบับได้ทันที</span>
-                            </div>
-                            <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" 
-                               class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs whitespace-nowrap transition shadow-md shadow-amber-500/20 flex items-center gap-1 shrink-0">
-                                <span>เปิดฟังบน Suno / ต้นฉบับ ↗</span>
-                            </a>
-                        </div>
-                    </div>
-                `;
-            }
-
-            // 2. YouTube (youtube.com/watch?v=... หรือ youtu.be/...)
-            if (song.platform === 'youtube' || url.includes('youtube.com') || url.includes('youtu.be')) {
-                const ytRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-                const match = url.match(ytRegex);
-                if (match && match[1]) {
-                    return `
-                        <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-vault-border">
-                            <iframe class="w-full h-full" src="https://www.youtube.com/embed/${match[1]}" title="${escapeHtml(song.title)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-                        </div>
-                    `;
-                }
-            }
-
-            // 3. Spotify (open.spotify.com/track/...)
-            if (song.platform === 'spotify' || url.includes('spotify.com')) {
-                const spMatch = url.match(/open\.spotify\.com\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/);
-                if (spMatch) {
-                    return `
-                        <div class="w-full rounded-2xl overflow-hidden bg-black border border-vault-border">
-                            <iframe style="border-radius:12px" src="https://open.spotify.com/embed/${spMatch[1]}/${spMatch[2]}?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-                        </div>
-                    `;
-                }
-            }
-
-            // 4. SoundCloud
-            if (song.platform === 'soundcloud' || url.includes('soundcloud.com')) {
-                return `
-                    <div class="w-full rounded-2xl overflow-hidden bg-slate-900 border border-orange-500/30">
-                        <iframe width="100%" height="130" scrolling="no" frameborder="no" allow="autoplay" 
-                            src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false">
-                        </iframe>
-                    </div>
-                `;
-            }
-
-            // 5. ไฟล์เสียงอัปโหลด (.mp3 / .wav / .ogg) หรือ Direct Audio Link
-            if (song.audioData || url.match(/\.(mp3|wav|ogg|m4a)(\?.*)?$/i)) {
-                const audioSrc = song.audioData || url;
-                return `
-                    <div class="p-3.5 rounded-2xl bg-slate-900/95 border border-sky-500/30 space-y-2">
-                        <div class="flex items-center justify-between text-xs text-sky-400 font-medium">
-                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-file-audio"></i> เครื่องเล่นเสียง HTML5</span>
-                            <span class="text-[10px] text-slate-400">${song.audioData ? 'Local File' : 'Direct Audio URL'}</span>
-                        </div>
-                        <audio controls preload="metadata" src="${escapeHtml(audioSrc)}"></audio>
-                    </div>
-                `;
-            }
-
-            // Fallback ลิงก์ภายนอกทั่วไป
-            return `
-                <div class="p-4 rounded-2xl bg-slate-900 border border-vault-border flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 text-xs text-slate-300">
-                        <i class="fa-solid fa-headphones text-emerald-400 text-base"></i>
-                        <span>ลิงก์เสียงภายนอก</span>
-                    </div>
-                    <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition">
-                        เปิดฟังเพลงต้นฉบับ ↗
-                    </a>
-                </div>
-            `;
-        }
-
-        // ==========================================
-        // 5. แสดงผลการ์ดเพลง ป้าย Shield ลิขสิทธิ์ และคอร์ด
-        // ==========================================
-        function getPlatformMeta(platform) {
-            switch (platform) {
-                case 'suno':
-                    return {
-                        label: 'Suno AI',
-                        icon: 'fa-solid fa-wand-magic-sparkles',
-                        badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-                        shieldBg: 'bg-amber-500/10 border-amber-500/25 text-amber-200'
-                    };
-                case 'youtube':
-                    return {
-                        label: 'YouTube',
-                        icon: 'fa-brands fa-youtube',
-                        badgeClass: 'bg-red-500/15 text-red-400 border-red-500/30',
-                        shieldBg: 'bg-red-500/10 border-red-500/25 text-slate-200'
-                    };
-                case 'spotify':
-                    return {
-                        label: 'Spotify',
-                        icon: 'fa-brands fa-spotify',
-                        badgeClass: 'bg-green-500/15 text-green-400 border-green-500/30',
-                        shieldBg: 'bg-green-500/10 border-green-500/25 text-slate-200'
-                    };
-                case 'soundcloud':
-                    return {
-                        label: 'SoundCloud',
-                        icon: 'fa-brands fa-soundcloud',
-                        badgeClass: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
-                        shieldBg: 'bg-orange-500/10 border-orange-500/25 text-slate-200'
-                    };
-                default:
-                    return {
-                        label: 'ไฟล์เสียง / อื่นๆ',
-                        icon: 'fa-solid fa-file-audio',
-                        badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-                        shieldBg: 'bg-sky-500/10 border-sky-500/25 text-slate-200'
-                    };
-            }
-        }
-
-        function renderSongs() {
-            const grid = document.getElementById('songGrid');
-            const emptyState = document.getElementById('emptyState');
-            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
-
-            updateCounts();
-
-            const filtered = songs.filter(song => {
-                const matchesFilter = currentFilter === 'all' || 
-                    (currentFilter === 'other' ? ['soundcloud', 'original'].includes(song.platform) : song.platform === currentFilter);
-                
-                const matchesSearch = !searchQuery || 
-                    song.title.toLowerCase().includes(searchQuery) ||
-                    song.artist.toLowerCase().includes(searchQuery) ||
-                    song.license.toLowerCase().includes(searchQuery) ||
-                    (song.notes && song.notes.toLowerCase().includes(searchQuery));
-
-                return matchesFilter && matchesSearch;
-            });
-
-            if (filtered.length === 0) {
-                grid.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            emptyState.classList.remove('flex');
-
-            grid.innerHTML = filtered.map(song => {
-                const meta = getPlatformMeta(song.platform);
-                const playerHtml = parseEmbedPlayer(song);
-                const hasNotes = song.notes && song.notes.trim().length > 0;
-
-                return `
-                <article class="bg-vault-card border border-vault-border hover:border-slate-700 rounded-3xl p-5 flex flex-col justify-between transition-all duration-300 shadow-lg hover:shadow-xl group">
-                    <div>
-                        <!-- แถบบน: แท็กแพลตฟอร์ม & ปุ่มเครื่องมือ -->
-                        <div class="flex items-center justify-between gap-2 mb-3">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${meta.badgeClass}">
-                                <i class="${meta.icon}"></i>
-                                ${meta.label}
-                            </span>
-
-                            <div class="flex items-center gap-1">
-                                <button onclick="copyCredit('${song.id}')" title="คัดลอกเครดิตและลิงก์" class="px-2.5 py-1.5 rounded-xl bg-vault-bg hover:bg-emerald-500/15 text-slate-300 hover:text-emerald-400 border border-vault-border text-[11px] font-medium flex items-center gap-1 transition">
-                                    <i class="fa-regular fa-copy"></i>
-                                    <span>คัดลอกเครดิต</span>
-                                </button>
-                                <button onclick="editSong('${song.id}')" title="แก้ไขเพลง" class="w-8 h-8 rounded-xl hover:bg-vault-bg text-slate-400 hover:text-amber-400 flex items-center justify-center transition">
-                                    <i class="fa-solid fa-pen text-xs"></i>
-                                </button>
-                                <button onclick="deleteSong('${song.id}')" title="ลบเพลง" class="w-8 h-8 rounded-xl hover:bg-vault-bg text-slate-400 hover:text-rose-400 flex items-center justify-center transition">
-                                    <i class="fa-solid fa-trash-can text-xs"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- ชื่อเพลง & ศิลปิน -->
-                        <div class="mb-4">
-                            <h3 class="text-base sm:text-lg font-bold text-white leading-snug line-clamp-1" title="${escapeHtml(song.title)}">
-                                ${escapeHtml(song.title)}
-                            </h3>
-                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5 flex items-center gap-1.5">
-                                <i class="fa-solid fa-microphone-lines text-[11px] text-slate-500"></i>
-                                <span class="truncate">${escapeHtml(song.artist)}</span>
-                            </p>
-                        </div>
-
-                        <!-- เครื่องเล่นเพลง -->
-                        <div class="mb-4">
-                            ${playerHtml}
-                        </div>
-                    </div>
-
-                    <!-- ส่วนล่าง: ป้าย Shield ลิขสิทธิ์ + ลิงก์ต้นฉบับ + ช่องกางดูคอร์ด/เนื้อเพลง -->
-                    <div class="space-y-3 pt-3 border-t border-vault-border/80">
-                        <!-- ป้าย Shield ลิขสิทธิ์ -->
-                        <div class="p-3 rounded-2xl border ${meta.shieldBg} space-y-2">
-                            <div class="flex items-start gap-2">
-                                <i class="fa-solid fa-shield-halved text-emerald-400 text-sm mt-0.5 shrink-0"></i>
-                                <span class="text-xs font-medium leading-relaxed">
-                                    ${escapeHtml(song.license)}
-                                </span>
-                            </div>
-                            ${song.url ? `
-                            <div class="flex items-center justify-between pt-1 border-t border-white/5 text-[11px]">
-                                <span class="text-slate-400">แหล่งที่มา: ${meta.label}</span>
-                                <a href="${escapeHtml(song.url)}" target="_blank" rel="noopener noreferrer" 
-                                   class="inline-flex items-center gap-1 font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
-                                    <span>ตรวจสอบแหล่งที่มาต้นฉบับ ↗</span>
-                                </a>
-                            </div>
-                            ` : ''}
-                        </div>
-
-                        <!-- ช่องเก็บเนื้อเพลงและคอร์ดกีตาร์ (กดกางอ่านได้ง่าย) -->
-                        ${hasNotes ? `
-                        <div>
-                            <button onclick="toggleNotes('${song.id}')" class="w-full py-2.5 px-3.5 rounded-xl bg-vault-bg hover:bg-slate-800/90 border border-vault-border text-xs font-medium text-slate-200 flex items-center justify-between transition">
-                                <span class="flex items-center gap-2">
-                                    <i class="fa-solid fa-guitar text-emerald-400"></i>
-                                    <span>เนื้อเพลง & คอร์ดกีตาร์</span>
-                                </span>
-                                <i id="chevron-${song.id}" class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200"></i>
-                            </button>
-                            <div id="notes-${song.id}" class="hidden mt-2 p-4 rounded-2xl bg-[#07090d] border border-emerald-500/20 text-xs sm:text-[13px] text-emerald-50 font-mono whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto shadow-inner">${escapeHtml(song.notes)}</div>
-                        </div>
-                        ` : ''}
-                    </div>
-                </article>
-                `;
-            }).join('');
-        }
-
-        function updateCounts() {
-            document.getElementById('count-all').textContent = songs.length;
-            document.getElementById('count-suno').textContent = songs.filter(s => s.platform === 'suno').length;
-            document.getElementById('count-youtube').textContent = songs.filter(s => s.platform === 'youtube').length;
-            document.getElementById('count-spotify').textContent = songs.filter(s => s.platform === 'spotify').length;
-            document.getElementById('count-other').textContent = songs.filter(s => ['soundcloud', 'original'].includes(s.platform)).length;
-        }
-
-        function setFilter(filter) {
-            currentFilter = filter;
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (btn.dataset.filter === filter) {
-                    btn.className = 'filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-emerald-500 text-slate-950 shadow-sm';
-                } else {
-                    btn.className = 'filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-vault-bg text-slate-300 hover:bg-vault-cardHover border border-vault-border';
-                }
-            });
-            renderSongs();
-        }
-
-        function toggleNotes(id) {
-            const box = document.getElementById(`notes-${id}`);
-            const chevron = document.getElementById(`chevron-${id}`);
-            if (box.classList.contains('hidden')) {
-                box.classList.remove('hidden');
-                chevron.classList.add('rotate-180');
-            } else {
-                box.classList.add('hidden');
-                chevron.classList.remove('rotate-180');
-            }
-        }
-
-        // ==========================================
-        // 6. การเพิ่ม / แก้ไข / ลบเพลง และตรวจจับลิขสิทธิ์
-        // ==========================================
-        function openAddModal() {
-            document.getElementById('songForm').reset();
-            document.getElementById('editSongId').value = '';
-            document.getElementById('modalTitle').textContent = 'แปะเพลงใหม่ลงคลัง';
-            document.getElementById('detectedPlatformBadge').classList.add('hidden');
-            uploadedAudioDataUrl = null;
-            switchInputMode('url');
-            applyLicensePreset();
-            
-            const modal = document.getElementById('addSongModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeAddModal() {
-            const modal = document.getElementById('addSongModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function switchInputMode(mode) {
-            inputMode = mode;
-            const tabUrl = document.getElementById('tabUrlMode');
-            const tabFile = document.getElementById('tabFileMode');
-            const groupUrl = document.getElementById('urlInputGroup');
-            const groupFile = document.getElementById('fileInputGroup');
-
-            if (mode === 'url') {
-                tabUrl.className = 'py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500 text-slate-950 transition';
-                tabFile.className = 'py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition';
-                groupUrl.classList.remove('hidden');
-                groupFile.classList.add('hidden');
-                document.getElementById('songUrl').required = true;
-            } else {
-                tabFile.className = 'py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500 text-slate-950 transition';
-                tabUrl.className = 'py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition';
-                groupFile.classList.remove('hidden');
-                groupUrl.classList.add('hidden');
-                document.getElementById('songUrl').required = false;
-                document.getElementById('songPlatform').value = 'original';
-                document.getElementById('licensePreset').value = 'original_100';
-                applyLicensePreset();
-            }
-        }
-
-        function autoDetectSource() { 
-            const url = document.getElementById('songUrl').value.toLowerCase();
-            const platformSelect = document.getElementById('songPlatform');
-            const presetSelect = document.getElementById('licensePreset');
-            const badge = document.getElementById('detectedPlatformBadge');
-            const badgeText = document.getElementById('detectedText');
-
-            if (!url) {
-                badge.classList.add('hidden');
-                return;
-            }
-
-            badge.classList.remove('hidden');
-            badge.classList.add('flex');
-
-            if (url.includes('suno.com') || url.includes('suno.ai')) {
-                platformSelect.value = 'suno';
-                presetSelect.value = 'ai_hybrid';
-                badgeText.textContent = 'ตรวจพบ Suno AI • ตั้งค่าเครดิตแหล่งที่มา Suno.com ให้อัตโนมัติ';
-            } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
-                platformSelect.value = 'youtube';
-                presetSelect.value = 'fav_yt';
-                badgeText.textContent = 'ตรวจพบ YouTube • ตั้งค่าเครดิตลิขสิทธิ์เจ้าของผลงาน YouTube ให้อัตโนมัติ';
-            } else if (url.includes('spotify.com')) {
-                platformSelect.value = 'spotify';
-                presetSelect.value = 'fav_stream';
-                badgeText.textContent = 'ตรวจพบ Spotify • ตั้งค่าเครดิตลิขสิทธิ์ต้นฉบับ Spotify ให้อัตโนมัติ';
-            } else if (url.includes('soundcloud.com')) {
-                platformSelect.value = 'soundcloud';
-                presetSelect.value = 'fav_stream';
-                badgeText.textContent = 'ตรวจพบ SoundCloud • ตั้งค่าเครดิต SoundCloud ให้อัตโนมัติ';
-            } else if (url.match(/\.(mp3|wav|ogg|m4a)(\?.*)?$/i)) {
-                platformSelect.value = 'original';
-                presetSelect.value = 'original_100';
-                badgeText.textContent = 'ตรวจพบลิงก์ไฟล์เสียงโดยตรง (Direct Audio) • พร้อมเล่นผ่าน HTML5 Player';
-            } else {
-                platformSelect.value = 'original';
-                presetSelect.value = 'custom';
-                badgeText.textContent = 'ลิงก์ภายนอก • กรุณาระบุข้อความเครดิตลิขสิทธิ์ด้านล่าง';
-            }
-
-            applyLicensePreset();
-        }
-
-        function applyLicensePreset() {
-            const platform = document.getElementById('songPlatform').value;
-            const preset = document.getElementById('licensePreset').value;
-            const licenseInput = document.getElementById('songLicense');
-
-            const platformNames = {
-                suno: 'Suno.com',
-                youtube: 'YouTube',
-                spotify: 'Spotify',
-                soundcloud: 'SoundCloud',
-                original: 'ผู้สร้างสรรค์ผลงาน'
-            };
-
-            if (preset === 'ai_hybrid') {
-                licenseInput.value = `แต่งเนื้อร้องเอง • ดนตรีจาก Suno AI (อ้างอิงสิทธิ์จาก ${platformNames[platform]})`;
-            } else if (preset === 'ai_full') {
-                licenseInput.value = `สร้างด้วย Suno AI (อ้างอิงสิทธิ์จาก ${platformNames[platform]})`;
-            } else if (preset === 'fav_yt') {
-                licenseInput.value = `เพลงโปรดจาก YouTube / ลิขสิทธิ์เจ้าของผลงาน`;
-            } else if (preset === 'fav_stream') {
-                licenseInput.value = `เพลงโปรดจาก ${platformNames[platform]} / ลิขสิทธิ์เจ้าของผลงาน`;
-            } else if (preset === 'original_100') {
-                licenseInput.value = `เพลงแต่งเอง 100% • สงวนลิขสิทธิ์โดย ${ownerProfile.name}`;
-            }
-        }
-
-        function handleFileSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const titleInput = document.getElementById('songTitle');
-            if (!titleInput.value) {
-                titleInput.value = file.name.replace(/\.[^/.]+$/, "");
-            }
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                uploadedAudioDataUrl = e.target.result;
-                showToast('อัปโหลดไฟล์เสียงพร้อมใช้งานแล้ว', 'success');
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function handleSaveSong(event) {
-            event.preventDefault();
-            const editId = document.getElementById('editSongId').value;
-            const title = document.getElementById('songTitle').value.trim();
-            const artist = document.getElementById('songArtist').value.trim();
-            const platform = document.getElementById('songPlatform').value;
-            const license = document.getElementById('songLicense').value.trim();
-            const notes = document.getElementById('songNotes').value;
-            const url = inputMode === 'url' ? document.getElementById('songUrl').value.trim() : '';
-
-            if (inputMode === 'file' && !uploadedAudioDataUrl && !editId) {
-                showToast('กรุณาเลือกไฟล์เสียง (.mp3 หรือ .wav) ก่อนบันทึก', 'error');
-                return;
-            }
-        }
-
-            if (editId) {
-                const idx = songs.findIndex(s => s.id === editId);
-                if (idx !== -1) {
-                    songs[idx] = {
-                        ...songs[idx],
-                        title,
-                        artist,
-                        platform,
-                        license,
-                        notes,
-                        url: url || songs[idx].url,
-                        audioData: uploadedAudioDataUrl || songs[idx].audioData
-                    };
-                    showToast('อัปเดตข้อมูลเพลงและคอร์ดเรียบร้อยแล้ว', 'success');
-                }
-            } else {
-                const newSong = {
-                    id: 'track-' + Date.now(),
-                    title,
-                    artist,
-                    platform,
-                    url,
-                    audioData: uploadedAudioDataUrl,
-                    license,
-                    notes,
-                    createdAt: Date.now()
-                };
-                songs.unshift(newSong);
-                showToast('เพิ่มเพลงพร้อมป้ายเครดิตลิขสิทธิ์เรียบร้อย!', 'success');
-            }
-
-            saveSongs();
-            renderSongs();
-            closeAddModal();
-        }
-
-        function editSong(id) {
-            const song = songs.find(s => s.id === id);
-            if (!song) return;
-
-            openAddModal();
-            document.getElementById('modalTitle').textContent = 'แก้ไขข้อมูลเพลง คอร์ด & เครดิต';
-            document.getElementById('editSongId').value = song.id;
-            document.getElementById('songTitle').value = song.title;
-            document.getElementById('songArtist').value = song.artist;
-            document.getElementById('songPlatform').value = song.platform;
-            document.getElementById('licensePreset').value = 'custom';
-            document.getElementById('songLicense').value = song.license;
-            document.getElementById('songNotes').value = song.notes || '';
-
-            if (song.audioData && !song.url) {
-                switchInputMode('file');
-            } else {
-                switchInputMode('url');
-                document.getElementById('songUrl').value = song.url || '';
-            }
-        }
-
-        function deleteSong(id) {
-            songs = songs.filter(s => s.id !== id);
-            saveSongs();
-            renderSongs();
-            showToast('ลบเพลงออกจากคลังแล้ว', 'info');
-        }
-
-        function copyCredit(id) {
-            const song = songs.find(s => s.id === id);
-            if (!song) return;
-
-            const textToCopy = [
-                `🎵 เพลง: ${song.title}`,
-                `🎤 ศิลปิน/ผู้สร้าง: ${song.artist}`,
-                `🛡️ สถานะลิขสิทธิ์ & เครดิต: ${song.license}`,
-                song.url ? `🔗 แหล่งที่มาต้นฉบับ: ${song.url}` : '',
-                `📁 ดูแลและรวบรวมโดย: ${ownerProfile.name}`
-            ].filter(Boolean).join('\n');
-
-            const textarea = document.createElement('textarea');
-            textarea.value = textToCopy;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-
-            showToast('คัดลอกเครดิตลิขสิทธิ์และลิงก์ต้นฉบับแล้ว!', 'success');
-        }
-
-        // ==========================================
-        // 7. สำรองข้อมูล Export / Import JSON
-        // ==========================================
-        function openBackupModal() {
-            const modal = document.getElementById('backupModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeBackupModal() {
-            const modal = document.getElementById('backupModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function exportData() {
-            const payload = {
-                owner: ownerProfile,
-                songs: songs,
-                exportedAt: new Date().toISOString()
-            };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
-            const a = document.createElement('a');
-            a.setAttribute("href", dataStr);
-            a.setAttribute("download", `my-music-vault-${new Date().toISOString().slice(0,10)}.json`);
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อย', 'success');
-        }
-
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (Array.isArray(parsed)) {
-                        songs = parsed;
-                    } else if (parsed && Array.isArray(parsed.songs)) {
-                        songs = parsed.songs;
-                        if (parsed.owner && parsed.owner.name) {
-                            ownerProfile = parsed.owner;
-                            saveOwner();
-                            renderOwnerProfile();
-                        }
-                    } else {
-                        showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
-                        return;
-                    }
-                    saveSongs();
-                    renderSongs();
-                    closeBackupModal();
-                    showToast(`นำเข้าข้อมูลสำเร็จ ${songs.length} เพลง`, 'success');
-                } catch (err) {
-                    showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function resetToDefault() {
-            songs = [...defaultSongs];
-            saveSongs();
-            renderSongs();
-            closeBackupModal();
-            showToast('รีเซ็ตข้อมูลกลับเป็นเพลงตัวอย่างเริ่มต้นแล้ว', 'info');
-        }
-
-        // ==========================================
-        // 8. ระบบแจ้งเตือน Toast & Security Escape
-        // ==========================================
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            
-            const colors = {
-                success: 'bg-emerald-500 text-slate-950 font-semibold',
-                error: 'bg-rose-500 text-white font-medium',
-                info: 'bg-slate-800 text-white border border-slate-700'
-            };
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-exclamation',
-                info: 'fa-circle-info'
-            };
-
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
-            
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function escapeHtml(unsafe) {
-            if (!unsafe) return '';
-            return String(unsafe)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
-
-        window.onload = initApp;
-    </script>
-<script>
-  const DB_KEY = "MUSIC_VAULT_PROFILES_V1";
-  const EMBEDDED_OWNER_PASS = "594411"; // <-- แก้รหัสล็อกเจ้าของเว็บของคุณตรงนี้ได้เลย
-
-  const songObjectUrlCache = {};
-
-  function getAppData() {
-    const raw = localStorage.getItem(DB_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      parsed.ownerPass = EMBEDDED_OWNER_PASS;
-      return parsed;
-    }
-    return {
-      ownerPass: EMBEDDED_OWNER_PASS,
-      settings: { inviteCode: "", allowCreate: true },
-      rooms: {}
-    };
-  }
-
-  function saveAppData(data) {
-    data.ownerPass = EMBEDDED_OWNER_PASS;
-    localStorage.setItem(DB_KEY, JSON.stringify(data));
-  }
-
-  const urlParams = new URLSearchParams(window.location.search);
-  let currentRoomId = urlParams.get("u") || localStorage.getItem("MY_OWN_ROOM_ID") || "";
-  let isOwnerOfCurrentRoom = false;
-
-  function initVaultProfileSystem() {
-    const data = getAppData();
-    const mySavedRoom = localStorage.getItem("MY_OWN_ROOM_ID");
-    const plusBtn = document.getElementById("btnPlusUploadSong");
-
-    if (!currentRoomId || !data.rooms[currentRoomId]) {
-      document.getElementById("displayRoomTitle").innerText = "หน้าว่าง (ยังไม่มีโปรไฟล์)";
-      document.getElementById("displayRoomMode").innerText = "สร้างโปรไฟล์ของตัวเองเพื่อเริ่มแปะเพลง";
-      isOwnerOfCurrentRoom = false;
-      if (plusBtn) plusBtn.style.display = "none";
-      renderCurrentRoomSongs([]);
-      openCreateOrSwitchModal();
-      return;
-    }
-
-    isOwnerOfCurrentRoom = (mySavedRoom === currentRoomId);
-    document.getElementById("displayRoomTitle").innerText = "โปรไฟล์: " + currentRoomId;
-    document.getElementById("displayRoomMode").innerText = isOwnerOfCurrentRoom
-      ? "✅ เจ้าของหน้านี้ (กด + เพื่ออัปไฟล์เพลงหรือลบเพลงได้)"
-      : "👀 โหมดดูโปรไฟล์ (ฟังได้อย่างเดียว แก้ไขหรือลบไม่ได้)";
-
-    if (plusBtn) {
-      plusBtn.style.display = isOwnerOfCurrentRoom ? "block" : "none";
-    }
-
-    renderCurrentRoomSongs(data.rooms[currentRoomId].songs || []);
-  }
-
-  function addSongToCurrentRoom(songObject) {
-    if (!isOwnerOfCurrentRoom) return;
-    const data = getAppData();
-    data.rooms[currentRoomId].songs.push(songObject);
-    saveAppData(data);
-    renderCurrentRoomSongs(data.rooms[currentRoomId].songs);
-  }
-
-  function deleteSongFromCurrentRoom(index) {
-    if (!isOwnerOfCurrentRoom) return;
-    const data = getAppData();
-    data.rooms[currentRoomId].songs.splice(index, 1);
-    saveAppData(data);
-    renderCurrentRoomSongs(data.rooms[currentRoomId].songs);
-  }
-
-  function renderCurrentRoomSongs(songsList) {
-    const container = document.getElementById("roomSongsContainer");
-    if (!container) return;
-
-    if (!currentRoomId || !songsList || songsList.length === 0) {
-      container.innerHTML = "";
-      return;
-    }
-
-    container.innerHTML = songsList.map((song, idx) => {
-      const audioSrc = songObjectUrlCache[song.id] || "";
-      const deleteBtnHtml = isOwnerOfCurrentRoom
-        ? `<button type="button" class="mv-btn mv-btn-danger" style="padding:4px 10px;font-size:12px;" onclick="deleteSongFromCurrentRoom(${idx})">ลบ</button>`
-        : "";
-
-      const playerHtml = audioSrc
-        ? `<audio controls preload="metadata" src="${audioSrc}" style="width:100%;height:36px;margin-top:8px;"></audio>`
-        : `<div style="font-size:12px;color:#fbbf24;margin-top:6px;">ไฟล์ "${song.fileName}" พร้อมเล่นในเซสชันที่เลือกไฟล์</div>`;
-
-      return `
-        <div class="mv-song-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <div>
-              <strong>${song.title}</strong>
-              <div style="font-size:12px;color:#94a3b8;">${song.fileName} • ${song.addedAt || ""}</div>
-            </div>
-            ${deleteBtnHtml}
-          </div>
-          ${playerHtml}
-        </div>
-      `;
-    }).join("");
-  }
-
-  function openUploadSongModal() {
-    if (!currentRoomId || !isOwnerOfCurrentRoom) {
-      alert("กรุณาเข้าหน้าโปรไฟล์ของคุณก่อน");
-      return;
-    }
-    document.getElementById("uploadSongTitle").value = "";
-    document.getElementById("uploadSongFile").value = "";
-    document.getElementById("modalUploadSong").classList.add("active");
-  }
-
-  function submitUploadedSong() {
-    const fileInput = document.getElementById("uploadSongFile");
-    const titleInput = document.getElementById("uploadSongTitle");
-    const file = fileInput.files && fileInput.files[0];
-
-    if (!file) {
-      alert("กรุณาเลือกไฟล์เพลงก่อนครับ");
-      return;
-    }
-
-    const cleanFileName = file.name.replace(/\.[^/.]+$/, "");
-    const title = titleInput.value.trim() || cleanFileName || "เพลงไม่มีชื่อ";
-    const mediaId = "audio_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-
-    songObjectUrlCache[mediaId] = URL.createObjectURL(file);
-
-    addSongToCurrentRoom({
-      id: mediaId,
-      title: title,
-      fileName: file.name,
-      addedAt: new Date().toLocaleString("th-TH")
-    });
-
-    closeModal("modalUploadSong");
-  }
-
-  function openCreateOrSwitchModal() {
-    const data = getAppData();
-    document.getElementById("inviteCodeWrap").style.display = data.settings.inviteCode ? "block" : "none";
-    document.getElementById("modalCreateRoom").classList.add("active");
-  }
-
-  function createUserRoom() {
-    const data = getAppData();
-    if (!data.settings.allowCreate) {
-      alert("เจ้าของเว็บปิดการสร้างหน้าใหม่ชั่วคราว");
-      return;
-    }
-
-    const id = document.getElementById("newRoomId").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    const pin = document.getElementById("newRoomPin").value.trim();
-    const invite = document.getElementById("inputInviteCode").value.trim();
-
-    if (!id || !pin) return alert("กรุณากรอกชื่อโปรไฟล์และรหัส PIN");
-    if (data.settings.inviteCode && invite !== data.settings.inviteCode) {
-      return alert("รหัสเชิญไม่ถูกต้อง");
-    }
-
-    if (data.rooms[id]) {
-      if (data.rooms[id].pin !== pin) return alert("ชื่อนี้มีคนใช้แล้ว หรือรหัส PIN ไม่ถูกต้อง");
-    } else {
-      data.rooms[id] = { pin: pin, songs: [] };
-      saveAppData(data);
-    }
-
-    localStorage.setItem("MY_OWN_ROOM_ID", id);
-    window.location.href = window.location.pathname + "?u=" + encodeURIComponent(id);
-  }
-
-  function openShareModal() {
-    if (!currentRoomId) return alert("สร้างหน้าโปรไฟล์ของตัวเองก่อนแชร์");
-    const shareUrl = window.location.origin + window.location.pathname + "?u=" + encodeURIComponent(currentRoomId);
-    document.getElementById("shareUrlInput").value = shareUrl;
-    document.getElementById("modalShare").classList.add("active");
-  }
-
-  function copyShareUrl() {
-    const input = document.getElementById("shareUrlInput");
-    input.select();
-    navigator.clipboard.writeText(input.value);
-    alert("คัดลอกลิงก์โปรไฟล์เรียบร้อย");
-  }
-
-  function openOwnerModal() {
-    document.getElementById("ownerAuthStep").style.display = "block";
-    document.getElementById("ownerPanelStep").style.display = "none";
-    document.getElementById("ownerPassInput").value = "";
-    document.getElementById("modalOwner").classList.add("active");
-  }
-
-  function verifyOwnerPass() {
-    const data = getAppData();
-    const pass = document.getElementById("ownerPassInput").value.trim();
-    if (!pass) return alert("กรุณากรอกรหัสผ่าน");
-    if (pass !== data.ownerPass) return alert("รหัสผ่านเจ้าของเว็บไม่ถูกต้อง");
-
-    document.getElementById("ownerAuthStep").style.display = "none";
-    document.getElementById("ownerPanelStep").style.display = "block";
-    document.getElementById("cfgInviteCode").value = data.settings.inviteCode || "";
-    document.getElementById("cfgAllowCreate").checked = data.settings.allowCreate;
-    renderOwnerRoomList();
-  }
-
-  function saveOwnerSettings() {
-    const data = getAppData();
-    data.settings.inviteCode = document.getElementById("cfgInviteCode").value.trim();
-    data.settings.allowCreate = document.getElementById("cfgAllowCreate").checked;
-    saveAppData(data);
-    alert("บันทึกการตั้งค่าเรียบร้อย");
-  }
-
-  function renderOwnerRoomList() {
-    const data = getAppData();
-    const listEl = document.getElementById("ownerRoomList");
-    const roomIds = Object.keys(data.rooms);
-    if (roomIds.length === 0) {
-      listEl.innerHTML = "<div style='color:#94a3b8; font-size:13px;'>ยังไม่มีโปรไฟล์ในระบบ</div>";
-      return;
-    }
-    listEl.innerHTML = roomIds.map(id => `
-      <div class="mv-owner-item">
-        <span>${id} (${data.rooms[id].songs.length} เพลง)</span>
-        <button type="button" class="mv-btn mv-btn-danger" style="padding:4px 8px;font-size:12px;" onclick="ownerDeleteRoom('${id}')">ลบ</button>
+    <div class="controls">
+      <div class="tabs" id="filterTabs">
+        <button type="button" data-filter="all" class="active">ทั้งหมด (<span id="countAll">0</span>)</button>
+        <button type="button" data-filter="Suno AI">Suno AI (<span id="countSuno">0</span>)</button>
+        <button type="button" data-filter="YouTube">YouTube (<span id="countYt">0</span>)</button>
+        <button type="button" data-filter="Spotify">Spotify (<span id="countSp">0</span>)</button>
       </div>
-    `).join("");
-  }
+      <input type="search" class="search-box" id="searchInput" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด, เครดิต..." />
+    </div>
 
-  function ownerDeleteRoom(id) {
-    if (!confirm("ต้องการลบโปรไฟล์ " + id + " ใช่ไหม?")) return;
-    const data = getAppData();
-    delete data.rooms[id];
-    saveAppData(data);
-    renderOwnerRoomList();
-  }
+    <div class="grid" id="songGrid"></div>
+    <div class="empty" id="emptyState" style="display:none;">ยังไม่มีเพลงในหมวดนี้</div>
+  </div>
 
-  function closeModal(id) {
-    document.getElementById(id).classList.remove("active");
-  } function forceCloseAuthAndOwnerModals() {
-  const candidates = document.querySelectorAll(
-    '.modal, [class*="modal"], [id*="modal"], [class*="drawer"], [class*="popup"], [class*="overlay"]'
-  );
-  candidates.forEach((el) => {
-    const text = el.textContent || '';
-    if (
-      el.classList.contains('active') ||
-      text.includes('ระบบเจ้าของเว็บ') ||
-      text.includes('รหัสเชิญ') ||
-      text.includes('สมัคร')
-    ) {
-      el.classList.remove('active', 'show', 'open');
-      el.classList.add('hidden');
-      el.style.display = 'none';
+  <!-- Modal แปะเพลงใหม่ -->
+  <div class="modal-backdrop" id="addSongModal">
+    <div class="modal">
+      <h2>แปะเพลงใหม่</h2>
+      <form id="addSongForm">
+        <div class="field">
+          <label for="songTitle">ชื่อเพลง</label>
+          <input id="songTitle" required placeholder="เช่น สัญญาหน้าเกี่ยว" />
+        </div>
+        <div class="field">
+          <label for="songArtist">ศิลปิน / ผู้สร้าง</label>
+          <input id="songArtist" placeholder="เช่น sadoday1" />
+        </div>
+        <div class="field">
+          <label for="songPlatform">แพลตฟอร์ม</label>
+          <select id="songPlatform">
+            <option value="Suno AI">Suno AI</option>
+            <option value="YouTube">YouTube</option>
+            <option value="Spotify">Spotify</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="songChord">คอร์ด / เครดิต</label>
+          <input id="songChord" placeholder="เช่น G - D - Em - C" />
+        </div>
+        <div class="field">
+          <label for="songUrl">ลิงก์เพลง</label>
+          <input id="songUrl" type="url" placeholder="https://..." />
+        </div>
+        <div class="modal-actions">
+          <button type="button" data-close="addSongModal">ยกเลิก</button>
+          <button type="submit" class="primary">บันทึกเพลง</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal ตั้งค่าเจ้าของเว็บ -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>ตั้งค่าเจ้าของเว็บ</h2>
+      <form id="settingsForm">
+        <div class="field">
+          <label for="profileInput">ชื่อโปรไฟล์</label>
+          <input id="profileInput" required />
+        </div>
+        <div class="field">
+          <label for="subtitleInput">คำอธิบายคลังเพลง</label>
+          <input id="subtitleInput" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="danger" id="lockNowBtn">ล็อกกลับ</button>
+          <button type="button" data-close="settingsModal">ปิด</button>
+          <button type="submit" class="primary">บันทึกการตั้งค่า</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const OWNER_PASS = '594411';
+    const STORAGE_KEY = 'MY_MUSIC_VAULT_DATA_V1';
+    const UNLOCK_KEY = 'OWNER_UNLOCKED';
+
+    const defaultState = {
+      profile: 'sadoday1',
+      subtitle: 'คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมคอร์ดและเครดิต',
+      songs: []
+    };
+
+    let state = loadState();
+    let currentFilter = 'all';
+    let searchQuery = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          profile: parsed.profile || defaultState.profile,
+          subtitle: parsed.subtitle || defaultState.subtitle,
+          songs: Array.isArray(parsed.songs) ? parsed.songs : []
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
     }
-  });
-}
-document.addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  const label = (btn.textContent || '').trim();
 
-  if (
-    label.includes('สมัคร') ||
-    label.includes('สร้างโปรไฟล์') ||
-    label.includes('สร้างหน้า') ||
-    label.includes('บันทึกการตั้งค่า')
-  ) {
-    setTimeout(() => {
-      forceCloseAuthAndOwnerModals();
-    }, 80);
-  }
-});
-
-function syncOwnerUiVisibility() {
-  const showOwner = new URLSearchParams(window.location.search).get('owner') === '1';
-  const targets = document.querySelectorAll('[id*="owner"], [class*="owner-panel"], [class*="owner-bar"]');
-  targets.forEach((el) => {
-    if (!el.classList.contains('modal') && !el.id.toLowerCase().includes('modal')) {
-      el.style.display = showOwner ? '' : 'none';
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
-  });
-}
 
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(syncOwnerUiVisibility, 120);
-});
- document.addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  const label = (btn.textContent || '').trim();
-  if (label !== 'ปลดล็อก') return;
-
-  const modalBox = btn.closest('.modal, [class*="modal"], [id*="modal"], [class*="popup"], [class*="dialog"]');
-  const inputEl = modalBox ? modalBox.querySelector('input') : null;
-  if (inputEl && inputEl.value.trim()) return;
-
-  e.preventDefault();
-  e.stopPropagation();
-  if (typeof e.stopImmediatePropagation === 'function') {
-    e.stopImmediatePropagation();
-  }
-
-  const rawInput = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ:');
-  if (rawInput === null) return;
-
-  const entered = rawInput.trim();
-  if (entered === '594411') {
-    localStorage.setItem('OWNER_UNLOCKED', '1');
-    if (modalBox) {
-      modalBox.classList.remove('active', 'show', 'open');
-      modalBox.classList.add('hidden');
-      modalBox.style.display = 'none';
+    function isOwnerUnlocked() {
+      return localStorage.getItem(UNLOCK_KEY) === '1';
     }
-    document.querySelectorAll('[id*="owner"], [class*="owner-panel"], [class*="owner-bar"]').forEach((el) => {
-      el.style.display = '';
+
+    function setOwnerUnlocked(unlocked) {
+      if (unlocked) {
+        localStorage.setItem(UNLOCK_KEY, '1');
+        document.body.classList.add('owner-unlocked');
+      } else {
+        localStorage.removeItem(UNLOCK_KEY);
+        document.body.classList.remove('owner-unlocked');
+      }
+      renderHeader();
+      renderSongs();
+    }
+
+    function promptOwnerPassword() {
+      const raw = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ:');
+      if (raw === null) return false;
+      const entered = raw.trim();
+      if (entered === OWNER_PASS) {
+        setOwnerUnlocked(true);
+        return true;
+      }
+      alert('รหัสผ่านไม่ถูกต้อง');
+      return false;
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function renderHeader() {
+      document.getElementById('profileLabel').textContent = 'โปรไฟล์: ' + state.profile;
+      document.getElementById('vaultSubtitle').textContent = state.subtitle;
+      const unlocked = isOwnerUnlocked();
+      document.getElementById('ownerStatusText').innerHTML = unlocked
+        ? '<span class="badge-owner">ปลดล็อกโหมดเจ้าของเว็บแล้ว</span>'
+        : 'โหมดผู้ชมทั่วไป';
+      document.getElementById('ownerToggleBtn').textContent = unlocked ? 'ล็อกเจ้าของเว็บ' : 'เจ้าของเว็บ';
+    }
+
+    function renderSongs() {
+      const grid = document.getElementById('songGrid');
+      const empty = document.getElementById('emptyState');
+      const unlocked = isOwnerUnlocked();
+
+      document.getElementById('countAll').textContent = state.songs.length;
+      document.getElementById('countSuno').textContent = state.songs.filter(s => s.platform === 'Suno AI').length;
+      document.getElementById('countYt').textContent = state.songs.filter(s => s.platform === 'YouTube').length;
+      document.getElementById('countSp').textContent = state.songs.filter(s => s.platform === 'Spotify').length;
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = state.songs.filter(song => {
+        const matchFilter = currentFilter === 'all' || song.platform === currentFilter;
+        const hay = `${song.title} ${song.artist} ${song.chord} ${song.platform}`.toLowerCase();
+        const matchSearch = !q || hay.includes(q);
+        return matchFilter && matchSearch;
+      });
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      filtered.forEach(song => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="meta">${escapeHtml(song.platform)}</div>
+          <h3 class="card-title">${escapeHtml(song.title)}</h3>
+          <div class="meta">ศิลปิน: ${escapeHtml(song.artist || '-')}</div>
+          <div class="meta">คอร์ด/เครดิต: ${escapeHtml(song.chord || '-')}</div>
+          <div class="btn-row" style="margin-top:auto; padding-top:8px;">
+            ${song.url ? `<a href="${escapeAttr(song.url)}" target="_blank" rel="noopener"><button type="button">เปิดลิงก์</button></a>` : ''}
+            ${unlocked ? `<button type="button" class="danger" data-delete="${escapeAttr(song.id)}">ลบ</button>` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-delete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete');
+          state.songs = state.songs.filter(s => s.id !== id);
+          saveState();
+          renderSongs();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replaceAll("'", '&#39;');
+    }
+
+    document.getElementById('ownerToggleBtn').addEventListener('click', () => {
+      if (isOwnerUnlocked()) {
+        setOwnerUnlocked(false);
+      } else {
+        promptOwnerPassword();
+      }
     });
-  } else {
-    alert('รหัสผ่านไม่ถูกต้อง (กรอกมาได้: "' + entered + '")');
-  }
-}, true);   
- window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
-</script>
+
+    document.getElementById('openAddSongBtn').addEventListener('click', () => {
+      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+      openModal('addSongModal');
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+      document.getElementById('profileInput').value = state.profile;
+      document.getElementById('subtitleInput').value = state.subtitle;
+      openModal('settingsModal');
+    });
+
+    document.getElementById('lockNowBtn').addEventListener('click', () => {
+      setOwnerUnlocked(false);
+      closeModal('settingsModal');
+    });
+
+    document.getElementById('backupBtn').addEventListener('click', () => {
+      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'my-music-vault-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        alert('คัดลอกลิงก์โปรไฟล์แล้ว');
+      } catch {
+        window.prompt('คัดลอกลิงก์โปรไฟล์:', window.location.href);
+      }
+    });
+
+    document.getElementById('addSongForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+      const title = document.getElementById('songTitle').value.trim();
+      if (!title) return;
+      state.songs.unshift({
+        id: String(Date.now()),
+        title,
+        artist: document.getElementById('songArtist').value.trim(),
+        platform: document.getElementById('songPlatform').value,
+        chord: document.getElementById('songChord').value.trim(),
+        url: document.getElementById('songUrl').value.trim()
+      });
+      saveState();
+      e.target.reset();
+      closeModal('addSongModal');
+      renderSongs();
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!isOwnerUnlocked() && !promptOwnerPassword()) return;
+      state.profile = document.getElementById('profileInput').value.trim() || defaultState.profile;
+      state.subtitle = document.getElementById('subtitleInput').value.trim();
+      saveState();
+      closeModal('settingsModal');
+      renderHeader();
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+    });
+
+    document.querySelectorAll('#filterTabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filterTabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.getAttribute('data-filter');
+        renderSongs();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderSongs();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (isOwnerUnlocked()) {
+        document.body.classList.add('owner-unlocked');
+      }
+      renderHeader();
+      renderSongs();
+    });
+  </script>
 </body>
 </html>
