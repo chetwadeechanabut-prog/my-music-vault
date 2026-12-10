@@ -1702,7 +1702,37 @@ function syncOwnerUiVisibility() {
 
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(syncOwnerUiVisibility, 120);
-});
+});document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const label = (btn.textContent || '').trim();
+  if (label !== 'ปลดล็อก') return;
+
+  const modalBox = btn.closest('.modal, [class*="modal"], [id*="modal"], [class*="popup"], [class*="dialog"]');
+  const inputEl = modalBox ? modalBox.querySelector('input') : null;
+  if (inputEl && inputEl.value.trim()) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  if (typeof e.stopImmediatePropagation === 'function') {
+    e.stopImmediatePropagation();
+  }
+
+  const entered = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ (594411):');
+  if (entered === '594411') {
+    localStorage.setItem('OWNER_UNLOCKED', '1');
+    if (modalBox) {
+      modalBox.classList.remove('active', 'show', 'open');
+      modalBox.classList.add('hidden');
+      modalBox.style.display = 'none';
+    }
+    document.querySelectorAll('[id*="owner"], [class*="owner-panel"], [class*="owner-bar"]').forEach((el) => {
+      el.style.display = '';
+    });
+  } else if (entered !== null) {
+    alert('รหัสผ่านไม่ถูกต้อง');
+  }
+}, true);
  window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
 </script>
 </body>
