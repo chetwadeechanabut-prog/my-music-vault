@@ -18,9 +18,6 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --suno: #c084fc;
-      --yt: #ff4d6d;
-      --sp: #22c55e;
       --radius: 18px;
     }
 
@@ -136,6 +133,12 @@
     button:hover {
       transform: translateY(-1px);
       border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
     }
 
     .primary-btn {
@@ -432,6 +435,7 @@
       background: rgba(239, 68, 68, 0.14);
       border: 1px solid rgba(239, 68, 68, 0.35);
       color: #fca5a5;
+      line-height: 1.45;
     }
 
     .auth-msg.ok {
@@ -592,15 +596,14 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://wsxykzgjjozgoebbwmexp.supabase.co';
+    const SUPABASE_URL = 'https://wsxykzgjozgoebbwmexp.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_2OVEOnDivfFXVCr5pY9PWA_vXfDzeGb';
 
     const AUTO_PLAY_KEY = 'MY_MUSIC_VAULT_AUTOPLAY_V1';
     const LOCAL_SONGS_KEY = 'MY_MUSIC_VAULT_LOCAL_SONGS_V1';
     const LOCAL_PROFILE_KEY = 'MY_MUSIC_VAULT_LOCAL_PROFILE_V1';
 
-    const isConfigured = !SUPABASE_URL.includes('YOUR_PROJECT_ID') && !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
-    const sb = (isConfigured && window.supabase)
+    const sb = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
@@ -625,6 +628,14 @@
       if (!box) return;
       box.textContent = '';
       box.className = 'auth-msg';
+    }
+
+    function formatNetworkError(err) {
+      const raw = String(err?.message || err || '');
+      if (/failed to fetch|load failed|networkerror|fetch/i.test(raw)) {
+        return 'เชื่อมต่อเซิร์ฟเวอร์ Supabase ไม่สำเร็จ (' + raw + ') ลองเช็กเน็ต/ปิด VPN หรือตัวบล็อกโฆษณา แล้วลองใหม่อีกครั้งครับ';
+      }
+      return raw || 'ลองใหม่อีกครั้งครับ';
     }
 
     function loadLocalSongs() {
@@ -1156,7 +1167,7 @@
           if (authMode === 'register') {
             const { data, error } = await sb.auth.signUp({ email, password });
             if (error) {
-              showAuthMessage('สมัครไม่สำเร็จ: ' + error.message, 'err');
+              showAuthMessage('สมัครไม่สำเร็จ: ' + formatNetworkError(error), 'err');
               return;
             }
             if (data?.session?.user) {
@@ -1173,7 +1184,7 @@
           } else {
             const { data, error } = await sb.auth.signInWithPassword({ email, password });
             if (error) {
-              showAuthMessage('ล็อกอินไม่สำเร็จ: ' + error.message, 'err');
+              showAuthMessage('ล็อกอินไม่สำเร็จ: ' + formatNetworkError(error), 'err');
               return;
             }
             currentUser = data.user;
@@ -1185,7 +1196,7 @@
             }, 350);
           }
         } catch (err) {
-          showAuthMessage('เชื่อมต่อไม่สำเร็จ: ' + (err?.message || 'ลองใหม่อีกครั้งครับ'), 'err');
+          showAuthMessage(formatNetworkError(err), 'err');
         } finally {
           if (submitBtn) submitBtn.disabled = false;
         }
