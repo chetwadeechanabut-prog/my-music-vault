@@ -40,7 +40,7 @@
     .wrap {
       max-width: 1200px;
       margin: 0 auto;
-      padding: 20px 16px 104px;
+      padding: 20px 16px 108px;
     }
 
     .topbar {
@@ -221,6 +221,41 @@
       backdrop-filter: blur(10px);
     }
 
+    .chord-filter-bar {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: rgba(13, 21, 38, 0.52);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .chord-filter-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 4px;
+      font-weight: 600;
+    }
+
+    .chord-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .chord-chip.active {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: rgba(6, 182, 212, 0.55);
+      color: #cffafe;
+    }
+
     .tabs {
       display: flex;
       flex-wrap: wrap;
@@ -361,6 +396,26 @@
       overflow-y: auto;
     }
 
+    .chord-modal-box {
+      background: rgba(6, 10, 20, 0.95);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #e0f2fe;
+      white-space: pre-wrap;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .chord-mini-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .copy-chord-btn {
       padding: 5px 10px;
       font-size: 11px;
@@ -497,7 +552,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 450px;
+      max-width: 470px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--panel-solid);
@@ -511,6 +566,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       margin-bottom: 14px;
     }
 
@@ -612,9 +668,11 @@
         <button type="button" class="primary-btn" id="openAddSongBtn">+ เพิ่มเพลง</button>
         <button type="button" class="cyan-btn" id="myVaultBtn" style="display:none;">กลับคลังของฉัน</button>
         <button type="button" id="openSettingsBtn">ตั้งค่าโปรไฟล์</button>
+        <button type="button" id="importJsonBtn">นำเข้า JSON</button>
         <button type="button" id="backupBtn">สำรองข้อมูล JSON</button>
         <button type="button" id="shareBtn">คัดลอกลิงก์</button>
         <button type="button" class="auto-on" id="autoPlayToggleBtn">เล่นต่อเนื่อง: เปิด</button>
+        <input type="file" id="jsonFileInput" accept="application/json,.json" style="display:none;" />
       </div>
     </header>
 
@@ -651,6 +709,18 @@
         </div>
         <button type="button" id="viewModeBtn">มุมมอง: การ์ด</button>
       </div>
+    </div>
+
+    <div class="chord-filter-bar" id="chordFilterBar">
+      <span class="chord-filter-label">กรองคอร์ด:</span>
+      <button type="button" class="chord-chip active" data-chord-filter="all">ทั้งหมด</button>
+      <button type="button" class="chord-chip" data-chord-filter="has_chord">มีคอร์ด</button>
+      <button type="button" class="chord-chip" data-chord-filter="G">คอร์ด G</button>
+      <button type="button" class="chord-chip" data-chord-filter="C">คอร์ด C</button>
+      <button type="button" class="chord-chip" data-chord-filter="D">คอร์ด D</button>
+      <button type="button" class="chord-chip" data-chord-filter="Em">คอร์ด Em</button>
+      <button type="button" class="chord-chip" data-chord-filter="Am">คอร์ด Am</button>
+      <button type="button" class="chord-chip" data-chord-filter="F">คอร์ด F</button>
     </div>
 
     <main class="grid" id="songGrid"></main>
@@ -701,14 +771,15 @@
     </div>
   </div>
 
-  <!-- Modal: Add Song -->
+  <!-- Modal: Add / Edit Song -->
   <div class="modal-bg" id="addSongModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>เพิ่มเพลง / วางลิงก์</h2>
+        <h2 id="songModalTitle">เพิ่มเพลง / วางลิงก์</h2>
         <button type="button" data-close="addSongModal">ปิด</button>
       </div>
       <form id="addSongForm">
+        <input type="hidden" id="editingSongId" value="" />
         <div class="field">
           <label for="songTitle">ชื่อเพลง *</label>
           <input type="text" id="songTitle" required placeholder="กรอกชื่อเพลง" />
@@ -735,9 +806,24 @@
         </div>
         <div class="modal-actions">
           <button type="button" data-close="addSongModal">ยกเลิก</button>
-          <button type="submit" class="primary-btn">บันทึกเพลง</button>
+          <button type="submit" class="primary-btn" id="songModalSubmitBtn">บันทึกเพลง</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Chord Reader -->
+  <div class="modal-bg" id="chordModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="chordModalTitle">คอร์ดเพลง</h2>
+        <button type="button" data-close="chordModal">ปิด</button>
+      </div>
+      <div class="chord-modal-box" id="chordModalContent"></div>
+      <div class="modal-actions">
+        <button type="button" class="cyan-btn" id="chordModalCopyBtn">ก๊อปคอร์ดทั้งหมด</button>
+        <button type="button" data-close="chordModal">ปิดหน้าต่าง</button>
+      </div>
     </div>
   </div>
 
@@ -785,6 +871,7 @@
     let authMode = 'login';
     let autoPlayNext = localStorage.getItem(AUTO_PLAY_KEY) !== '0';
     let currentFilter = 'all';
+    let currentChordFilter = 'all';
     let searchQuery = '';
     let isListView = false;
     let activeAudioEl = null;
@@ -1189,6 +1276,16 @@
       return /\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/i.test(u.pathname + u.search);
     }
 
+    function matchesChordFilter(song, filterVal) {
+      if (!filterVal || filterVal === 'all') return true;
+      const chordText = String(song.chord || '').trim();
+      if (filterVal === 'has_chord') return chordText.length > 0;
+      if (!chordText) return false;
+      const escaped = filterVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(^|[^A-Za-z0-9#b])${escaped}(?=$|[^A-Za-z0-9#b])`);
+      return regex.test(chordText);
+    }
+
     function renderPlayerHtml(song, rawUrl) {
       const u = parseSafeUrl(rawUrl);
       if (!u) return '';
@@ -1296,6 +1393,26 @@
       });
     }
 
+    function openAddSongModalForCreate() {
+      document.getElementById('editingSongId').value = '';
+      document.getElementById('songModalTitle').textContent = 'เพิ่มเพลง / วางลิงก์';
+      document.getElementById('songModalSubmitBtn').textContent = 'บันทึกเพลง';
+      document.getElementById('addSongForm').reset();
+      openModal('addSongModal');
+    }
+
+    function openEditSongModal(song) {
+      document.getElementById('editingSongId').value = String(song.id);
+      document.getElementById('songModalTitle').textContent = 'แก้ไขเพลงและคอร์ด';
+      document.getElementById('songModalSubmitBtn').textContent = 'อัปเดตเพลง';
+      document.getElementById('songTitle').value = song.title || '';
+      document.getElementById('songArtist').value = song.artist || '';
+      document.getElementById('songPlatform').value = song.platform || 'Suno AI';
+      document.getElementById('songUrl').value = song.url || '';
+      document.getElementById('songChord').value = song.chord || '';
+      openModal('addSongModal');
+    }
+
     function renderSongs() {
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
@@ -1335,9 +1452,10 @@
       const q = searchQuery.trim().toLowerCase();
       const filtered = enriched.filter(({ song, platform }) => {
         const matchFilter = currentFilter === 'all' || platform === currentFilter;
+        const matchChord = matchesChordFilter(song, currentChordFilter);
         const hay = `${song.title} ${song.artist} ${song.chord} ${platform}`.toLowerCase();
         const matchSearch = !q || hay.includes(q);
-        return matchFilter && matchSearch;
+        return matchFilter && matchChord && matchSearch;
       });
 
       grid.innerHTML = '';
@@ -1353,7 +1471,12 @@
         card.innerHTML = `
           <div class="card-top">
             <span class="pill ${getPillClass(platform)}">${escapeHtml(platform)}</span>
-            ${song.chord ? `<button type="button" class="copy-chord-btn" data-copy-chord="${escapeAttr(song.chord)}">ก๊อปคอร์ด</button>` : ''}
+            ${song.chord ? `
+              <div class="chord-mini-actions">
+                <button type="button" class="copy-chord-btn" data-expand-chord-id="${escapeAttr(song.id)}">ขยายคอร์ด</button>
+                <button type="button" class="copy-chord-btn" data-copy-chord-id="${escapeAttr(song.id)}">ก๊อปคอร์ด</button>
+              </div>
+            ` : ''}
           </div>
           <h3 class="card-title">${escapeHtml(song.title)}</h3>
           <div class="meta">ศิลปิน: ${escapeHtml(song.artist || '-')}</div>
@@ -1361,21 +1484,45 @@
           ${renderPlayerHtml(song, song.url)}
           <div class="card-foot">
             ${safeUrl ? `<a href="${escapeAttr(safeUrl.toString())}" target="_blank" rel="noopener noreferrer"><button type="button" class="cyan-btn">${escapeHtml(getOpenButtonLabel(platform))}</button></a>` : ''}
+            ${allowManage ? `<button type="button" data-edit-id="${escapeAttr(song.id)}">แก้ไข</button>` : ''}
             ${allowManage ? `<button type="button" class="danger-btn" data-delete-id="${escapeAttr(song.id)}">ลบเพลง</button>` : ''}
           </div>
         `;
         grid.appendChild(card);
       });
 
-      grid.querySelectorAll('button[data-copy-chord]').forEach(btn => {
+      grid.querySelectorAll('button[data-expand-chord-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-expand-chord-id');
+          const target = songs.find(s => String(s.id) === String(id));
+          if (!target) return;
+          document.getElementById('chordModalTitle').textContent = `คอร์ด: ${target.title || 'เพลง'}`;
+          document.getElementById('chordModalContent').textContent = target.chord || '';
+          document.getElementById('chordModalCopyBtn').setAttribute('data-chord-raw', target.chord || '');
+          openModal('chordModal');
+        });
+      });
+
+      grid.querySelectorAll('button[data-copy-chord-id]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          const text = btn.getAttribute('data-copy-chord') || '';
+          const id = btn.getAttribute('data-copy-chord-id');
+          const target = songs.find(s => String(s.id) === String(id));
+          const text = target?.chord || '';
           try {
             await navigator.clipboard.writeText(text);
           } catch {}
           const oldLabel = btn.textContent;
           btn.textContent = 'ก๊อปแล้ว';
           setTimeout(() => { btn.textContent = oldLabel; }, 1200);
+        });
+      });
+
+      grid.querySelectorAll('button[data-edit-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!canManageSongs()) return;
+          const id = btn.getAttribute('data-edit-id');
+          const target = songs.find(s => String(s.id) === String(id));
+          if (target) openEditSongModal(target);
         });
       });
 
@@ -1395,6 +1542,19 @@
       });
 
       bindAudioContinuousPlay(grid);
+    }
+
+    const chordModalCopyBtn = document.getElementById('chordModalCopyBtn');
+    if (chordModalCopyBtn) {
+      chordModalCopyBtn.addEventListener('click', async () => {
+        const text = chordModalCopyBtn.getAttribute('data-chord-raw') || '';
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {}
+        const old = chordModalCopyBtn.textContent;
+        chordModalCopyBtn.textContent = 'ก๊อปแล้ว';
+        setTimeout(() => { chordModalCopyBtn.textContent = old; }, 1200);
+      });
     }
 
     const viewModeBtn = document.getElementById('viewModeBtn');
@@ -1560,22 +1720,58 @@
 
     const openAddSongBtn = document.getElementById('openAddSongBtn');
     if (openAddSongBtn) {
-      openAddSongBtn.addEventListener('click', () => openModal('addSongModal'));
+      openAddSongBtn.addEventListener('click', openAddSongModalForCreate);
     }
 
     const addSongForm = document.getElementById('addSongForm');
     if (addSongForm) {
       addSongForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const editingId = document.getElementById('editingSongId').value.trim();
+        const title = document.getElementById('songTitle').value.trim();
+        const artist = document.getElementById('songArtist').value.trim();
+        const platform = document.getElementById('songPlatform').value;
+        const chord = document.getElementById('songChord').value.trim();
+        const url = document.getElementById('songUrl').value.trim();
+
+        if (editingId) {
+          const idx = songs.findIndex(s => String(s.id) === editingId);
+          if (idx !== -1) {
+            songs[idx] = { ...songs[idx], title, artist, platform, chord, url };
+          }
+          if (!currentUser) saveLocalSongs(songs);
+          e.target.reset();
+          document.getElementById('editingSongId').value = '';
+          closeModal('addSongModal');
+          renderSongs();
+
+          if (sb && currentUser) {
+            try {
+              const { data, error } = await sb
+                .from('songs')
+                .update({ title, artist, platform, chord, url })
+                .eq('id', editingId)
+                .eq('user_id', currentUser.id)
+                .select()
+                .maybeSingle();
+              if (!error && data && idx !== -1) {
+                songs[idx] = data;
+                renderSongs();
+              }
+            } catch {}
+          }
+          return;
+        }
+
         const ownerId = (viewedProfile && viewedProfile.user_id) || currentUser?.id || null;
         const newSong = {
           id: String(Date.now()),
           user_id: ownerId,
-          title: document.getElementById('songTitle').value.trim(),
-          artist: document.getElementById('songArtist').value.trim(),
-          platform: document.getElementById('songPlatform').value,
-          chord: document.getElementById('songChord').value.trim(),
-          url: document.getElementById('songUrl').value.trim(),
+          title,
+          artist,
+          platform,
+          chord,
+          url,
           created_at: new Date().toISOString()
         };
 
@@ -1667,6 +1863,66 @@
       });
     }
 
+    const importJsonBtn = document.getElementById('importJsonBtn');
+    const jsonFileInput = document.getElementById('jsonFileInput');
+    if (importJsonBtn && jsonFileInput) {
+      importJsonBtn.addEventListener('click', () => {
+        jsonFileInput.value = '';
+        jsonFileInput.click();
+      });
+
+      jsonFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const importedSongs = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed?.songs) ? parsed.songs : []);
+
+          if (!importedSongs.length) {
+            alert('ไม่พบรายการเพลงในไฟล์ JSON นี้ครับ');
+            return;
+          }
+
+          const normalized = importedSongs.map((item, idx) => ({
+            id: String(Date.now() + idx),
+            user_id: currentUser?.id || null,
+            title: String(item.title || '').trim() || 'เพลงไม่มีชื่อ',
+            artist: String(item.artist || '').trim(),
+            platform: item.platform || 'Suno AI',
+            chord: String(item.chord || '').trim(),
+            url: String(item.url || '').trim(),
+            created_at: new Date().toISOString()
+          }));
+
+          songs = [...normalized, ...songs];
+          if (!currentUser) saveLocalSongs(songs);
+          renderSongs();
+
+          if (sb && currentUser) {
+            const rowsToInsert = normalized.map(r => ({
+              user_id: currentUser.id,
+              title: r.title,
+              artist: r.artist,
+              platform: r.platform,
+              chord: r.chord,
+              url: r.url
+            }));
+            const { data, error } = await sb.from('songs').insert(rowsToInsert).select();
+            if (!error && Array.isArray(data) && data.length) {
+              await loadVaultByProfile(myProfile || viewedProfile);
+            }
+          }
+
+          alert(`นำเข้าเพลงเรียบร้อยแล้ว ${normalized.length} เพลงครับ`);
+        } catch {
+          alert('อ่านไฟล์ JSON ไม่ได้ ลองเลือกไฟล์สำรองที่ถูกต้องอีกครั้งครับ');
+        }
+      });
+    }
+
     const backupBtn = document.getElementById('backupBtn');
     if (backupBtn) {
       backupBtn.addEventListener('click', () => {
@@ -1703,6 +1959,15 @@
       btn.addEventListener('click', () => {
         currentFilter = btn.getAttribute('data-filter') || 'all';
         document.querySelectorAll('#filterTabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderSongs();
+      });
+    });
+
+    document.querySelectorAll('#chordFilterBar .chord-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentChordFilter = btn.getAttribute('data-chord-filter') || 'all';
+        document.querySelectorAll('#chordFilterBar .chord-chip').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         renderSongs();
       });
