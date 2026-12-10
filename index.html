@@ -627,6 +627,35 @@
       resize: vertical;
     }
 
+    .avatar-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .avatar-preview-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050b16;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+    }
+
+    .avatar-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
     .auth-msg {
       margin: 8px 0 12px;
       padding: 9px 11px;
@@ -650,6 +679,7 @@
 
     .modal-actions {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 8px;
@@ -852,8 +882,18 @@
           <input type="text" id="profileSubtitleInput" placeholder="คลังเพลงโปรดออนไลน์" />
         </div>
         <div class="field">
-          <label for="profileAvatarInput">ลิงก์รูปโปรไฟล์ (Avatar URL)</label>
-          <input type="url" id="profileAvatarInput" placeholder="https://.../avatar.jpg" />
+          <label>รูปโปรไฟล์</label>
+          <div class="avatar-picker-row">
+            <div class="avatar-preview-box" id="avatarModalPreview">M</div>
+            <div>
+              <button type="button" class="cyan-btn" id="pickAvatarPhotoBtn">เลือกรูปจากเครื่อง</button>
+              <input type="file" id="avatarPhotoInput" accept="image/*" style="display:none;" />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="profileAvatarInput">หรือวางลิงก์รูปภาพ (ไม่บังคับ)</label>
+          <input type="text" id="profileAvatarInput" placeholder="เลือกรูปจากเครื่องหรือวางลิงก์ https://..." />
         </div>
         <div class="auth-msg" id="settingsMsg"></div>
         <div class="modal-actions">
@@ -1031,11 +1071,22 @@
       return currentUser.id === viewedProfile.user_id;
     }
 
-    function renderAvatar(avatarEl, prof, fallbackLetter) {
+    function parseSafeImageSource(rawSrc) {
+      if (!rawSrc) return '';
+      const cleaned = String(rawSrc).trim();
+      if (!cleaned) return '';
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(cleaned)) {
+        return cleaned;
+      }
+      const u = parseSafeUrl(cleaned);
+      return u ? u.toString() : '';
+    }
+
+    function renderAvatar(avatarEl, rawSrc, fallbackLetter) {
       if (!avatarEl) return;
-      const safeAvatar = parseSafeUrl(prof?.avatar_url);
-      if (safeAvatar) {
-        avatarEl.innerHTML = `<img src="${escapeAttr(safeAvatar.toString())}" alt="รูปโปรไฟล์" onerror="this.parentElement.textContent='${escapeAttr(fallbackLetter)}'" />`;
+      const safeSrc = parseSafeImageSource(rawSrc);
+      if (safeSrc) {
+        avatarEl.innerHTML = `<img src="${escapeAttr(safeSrc)}" alt="รูปโปรไฟล์" onerror="this.parentElement.textContent='${escapeAttr(fallbackLetter)}'" />`;
       } else {
         avatarEl.textContent = fallbackLetter;
       }
@@ -1056,7 +1107,7 @@
 
       const clean = (viewedProfile.username || 'M').trim();
       const firstLetter = (clean[0] || 'M').toUpperCase();
-      renderAvatar(avatarEl, viewedProfile, firstLetter);
+      renderAvatar(avatarEl, viewedProfile.avatar_url, firstLetter);
       if (profileLabelEl) profileLabelEl.textContent = 'คลังเพลงของ: ' + (viewedProfile.username || 'ฉัน');
       if (subtitleEl) subtitleEl.textContent = viewedProfile.subtitle || 'คลังเพลงโปรดออนไลน์';
 
@@ -1830,6 +1881,49 @@
       });
     }
 
+    function refreshModalAvatarPreview() {
+      const previewEl = document.getElementById('avatarModalPreview');
+      const nameVal = (document.getElementById('profileUsernameInput')?.value || 'M').trim();
+      const letter = (nameVal[0] || 'M').toUpperCase();
+      const srcVal = document.getElementById('profileAvatarInput')?.value || '';
+      renderAvatar(previewEl, srcVal, letter);
+    }
+
+    function readCompressedAvatarDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSize = 240;
+            let width = img.width;
+            let height = img.height;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height >= width && height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('ไม่สามารถประมวลผลรูปภาพได้'));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => reject(new Error('อ่านไฟล์รูปภาพไม่สำเร็จ'));
+          img.src = String(reader.result || '');
+        };
+        reader.onerror = () => reject(new Error('เปิดไฟล์ไม่สำเร็จ'));
+        reader.readAsDataURL(file);
+      });
+    }
+
     const openSettingsBtn = document.getElementById('openSettingsBtn');
     if (openSettingsBtn) {
       openSettingsBtn.addEventListener('click', () => {
@@ -1838,8 +1932,42 @@
         document.getElementById('profileUsernameInput').value = prof.username || '';
         document.getElementById('profileSubtitleInput').value = prof.subtitle || '';
         document.getElementById('profileAvatarInput').value = prof.avatar_url || '';
+        refreshModalAvatarPreview();
         openModal('settingsModal');
       });
+    }
+
+    const pickAvatarPhotoBtn = document.getElementById('pickAvatarPhotoBtn');
+    const avatarPhotoInput = document.getElementById('avatarPhotoInput');
+    if (pickAvatarPhotoBtn && avatarPhotoInput) {
+      pickAvatarPhotoBtn.addEventListener('click', () => {
+        clearSettingsMessage();
+        avatarPhotoInput.value = '';
+        avatarPhotoInput.click();
+      });
+
+      avatarPhotoInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await readCompressedAvatarDataUrl(file);
+          document.getElementById('profileAvatarInput').value = dataUrl;
+          refreshModalAvatarPreview();
+          showSettingsMessage('เลือกรูปเรียบร้อยแล้ว กด "บันทึกการตั้งค่า" เพื่อใช้งานได้เลย', 'ok');
+        } catch {
+          showSettingsMessage('เลือกรูปไม่สำเร็จ ลองเปลี่ยนรูปอื่นหรือวางลิงก์รูปแทนครับ', 'err');
+        }
+      });
+    }
+
+    const profileAvatarInput = document.getElementById('profileAvatarInput');
+    if (profileAvatarInput) {
+      profileAvatarInput.addEventListener('input', refreshModalAvatarPreview);
+    }
+
+    const profileUsernameInput = document.getElementById('profileUsernameInput');
+    if (profileUsernameInput) {
+      profileUsernameInput.addEventListener('input', refreshModalAvatarPreview);
     }
 
     const clearAvatarBtn = document.getElementById('clearAvatarBtn');
@@ -1847,6 +1975,7 @@
       clearAvatarBtn.addEventListener('click', () => {
         const input = document.getElementById('profileAvatarInput');
         if (input) input.value = '';
+        refreshModalAvatarPreview();
       });
     }
 
