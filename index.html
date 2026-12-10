@@ -470,41 +470,6 @@
       color: var(--muted);
     }
 
-    .timer-bar {
-      padding: 7px 11px;
-      font-size: 12px;
-      color: #a5f3fc;
-      background: rgba(6, 182, 212, 0.08);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .timer-controls {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .timer-mini-btn {
-      padding: 3px 8px;
-      font-size: 11px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #e0f2fe;
-    }
-
-    .timer-mini-btn.running {
-      background: rgba(34, 197, 94, 0.22);
-      border-color: rgba(34, 197, 94, 0.5);
-      color: #bbf7d0;
-    }
-
     .card-foot {
       margin-top: auto;
       padding-top: 6px;
@@ -947,8 +912,6 @@
     const AUTO_PLAY_KEY = 'MY_MUSIC_VAULT_AUTOPLAY_V1';
     const LOCAL_SONGS_KEY = 'MY_MUSIC_VAULT_LOCAL_SONGS_V1';
     const LOCAL_PROFILE_KEY = 'MY_MUSIC_VAULT_LOCAL_PROFILE_V1';
-    const SAVED_POSITIONS_KEY = 'MY_MUSIC_VAULT_SAVED_POSITIONS_V1';
-    const ACTIVE_TRACKER_KEY = 'MY_MUSIC_VAULT_ACTIVE_TRACKER_V1';
 
     const sb = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -967,208 +930,19 @@
     let activeAudioEl = null;
     let activeAudioList = [];
     let activeAudioIndex = -1;
-    let resumeAudioOnReturn = null;
 
-    let savedSongPositions = {};
-    let activeTrackerState = { songId: '', running: false, baseSec: 0, updatedAt: 0 };
-    let trackerInterval = null;
-
-    try {
-      const rawPos = localStorage.getItem(SAVED_POSITIONS_KEY);
-      if (rawPos) {
-        const parsedPos = JSON.parse(rawPos);
-        if (parsedPos && typeof parsedPos === 'object') savedSongPositions = parsedPos;
+    function keepAudioPlaying() {
+      const candidates = [];
+      if (activeAudioEl && activeAudioEl.isConnected) {
+        candidates.push(activeAudioEl);
       }
-      const rawTracker = localStorage.getItem(ACTIVE_TRACKER_KEY);
-      if (rawTracker) {
-        const parsedTracker = JSON.parse(rawTracker);
-        if (parsedTracker && typeof parsedTracker === 'object') {
-          activeTrackerState = {
-            songId: String(parsedTracker.songId || ''),
-            running: Boolean(parsedTracker.running),
-            baseSec: Math.max(0, Number(parsedTracker.baseSec || 0)),
-            updatedAt: Number(parsedTracker.updatedAt || Date.now())
-          };
-          if (activeTrackerState.songId && activeTrackerState.running) {
-            const elapsed = Math.max(0, Math.floor((Date.now() - activeTrackerState.updatedAt) / 1000));
-            savedSongPositions[activeTrackerState.songId] = activeTrackerState.baseSec + elapsed;
-          }
-        }
-      }
-    } catch {}
-
-    function persistSongPositions() {
-      try {
-        localStorage.setItem(SAVED_POSITIONS_KEY, JSON.stringify(savedSongPositions));
-      } catch {}
-    }
-
-    function persistActiveTracker() {
-      try {
-        localStorage.setItem(ACTIVE_TRACKER_KEY, JSON.stringify(activeTrackerState));
-      } catch {}
-    }
-
-    function formatClock(sec) {
-      const total = Math.max(0, Math.floor(Number(sec) || 0));
-      const m = Math.floor(total / 60);
-      const s = total % 60;
-      return `${m}:${String(s).padStart(2, '0')}`;
-    }
-
-    function getSongSavedPosition(songId) {
-      const sid = String(songId || '');
-      if (!sid) return 0;
-      if (activeTrackerState.songId === sid && activeTrackerState.running) {
-        const elapsed = Math.max(0, Math.floor((Date.now() - activeTrackerState.updatedAt) / 1000));
-        return activeTrackerState.baseSec + elapsed;
-      }
-      return Math.max(0, Number(savedSongPositions[sid] || 0));
-    }
-
-    function setSongSavedPosition(songId, seconds, markRunning) {
-      const sid = String(songId || '');
-      if (!sid) return;
-      const cleanSec = Math.max(0, Number(seconds) || 0);
-      savedSongPositions[sid] = cleanSec;
-      persistSongPositions();
-
-      if (typeof markRunning === 'boolean') {
-        activeTrackerState = {
-          songId: sid,
-          running: markRunning,
-          baseSec: cleanSec,
-          updatedAt: Date.now()
-        };
-        persistActiveTracker();
-      } else if (activeTrackerState.songId === sid) {
-        activeTrackerState.baseSec = cleanSec;
-        activeTrackerState.updatedAt = Date.now();
-        persistActiveTracker();
-      }
-
-      refreshSongPositionDisplays();
-    }
-
-    function syncRunningTrackerNow() {
-      if (!activeTrackerState.songId || !activeTrackerState.running) return;
-      const elapsed = Math.max(0, Math.floor((Date.now() - activeTrackerState.updatedAt) / 1000));
-      const currentTotal = activeTrackerState.baseSec + elapsed;
-      savedSongPositions[activeTrackerState.songId] = currentTotal;
-      activeTrackerState.baseSec = currentTotal;
-      activeTrackerState.updatedAt = Date.now();
-      persistSongPositions();
-      persistActiveTracker();
-    }
-
-    function ensureTrackerLoop() {
-      if (trackerInterval) return;
-      trackerInterval = setInterval(() => {
-        if (activeTrackerState.songId && activeTrackerState.running) {
-          syncRunningTrackerNow();
-          refreshSongPositionDisplays();
-        }
-      }, 1000);
-    }
-
-    function toggleEmbedTracker(songId) {
-      const sid = String(songId || '');
-      if (!sid) return;
-      if (activeTrackerState.songId === sid && activeTrackerState.running) {
-        syncRunningTrackerNow();
-        activeTrackerState.running = false;
-        persistActiveTracker();
-      } else {
-        if (activeTrackerState.songId && activeTrackerState.songId !== sid && activeTrackerState.running) {
-          syncRunningTrackerNow();
-          activeTrackerState.running = false;
-        }
-        const curSec = getSongSavedPosition(sid);
-        activeTrackerState = {
-          songId: sid,
-          running: true,
-          baseSec: curSec,
-          updatedAt: Date.now()
-        };
-        savedSongPositions[sid] = curSec;
-        persistSongPositions();
-        persistActiveTracker();
-        ensureTrackerLoop();
-      }
-      refreshSongPositionDisplays();
-    }
-
-    function adjustSongPosition(songId, deltaSec) {
-      const sid = String(songId || '');
-      if (!sid) return;
-      const cur = getSongSavedPosition(sid);
-      const next = Math.max(0, cur + Number(deltaSec || 0));
-      setSongSavedPosition(sid, next, activeTrackerState.songId === sid ? activeTrackerState.running : undefined);
-      const audioEl = document.querySelector(`audio[data-audio-song-id="${CSS.escape(sid)}"]`);
-      if (audioEl) {
-        try { audioEl.currentTime = next; } catch {}
-      }
-    }
-
-    function refreshSongPositionDisplays() {
-      document.querySelectorAll('.player-box[data-song-id]').forEach(box => {
-        const songId = box.getAttribute('data-song-id');
-        const audioEl = box.querySelector('audio[data-audio-song-id]');
-        const isEmbed = !audioEl;
-        const sec = audioEl
-          ? Math.max(Number(audioEl.currentTime || 0), getSongSavedPosition(songId))
-          : getSongSavedPosition(songId);
-        const isRunning = isEmbed && activeTrackerState.songId === String(songId) && activeTrackerState.running;
-
-        let bar = box.querySelector('.timer-bar');
-        if (!bar) {
-          bar = document.createElement('div');
-          bar.className = 'timer-bar';
-          box.appendChild(bar);
-        }
-
-        bar.innerHTML = `
-          <span>เวลาที่บันทึก: <strong>${formatClock(sec)}</strong></span>
-          <div class="timer-controls">
-            ${isEmbed ? `<button type="button" class="timer-mini-btn ${isRunning ? 'running' : ''}" data-toggle-track-id="${escapeAttr(songId)}">${isRunning ? '⏸ หยุดนับ' : '▶ นับต่อ'}</button>` : ''}
-            <button type="button" class="timer-mini-btn" data-step-pos-id="${escapeAttr(songId)}" data-step="-10">-10วิ</button>
-            <button type="button" class="timer-mini-btn" data-step-pos-id="${escapeAttr(songId)}" data-step="10">+10วิ</button>
-            <button type="button" class="timer-mini-btn" data-reset-pos-id="${escapeAttr(songId)}">↺ 0:00</button>
-          </div>
-        `;
+      document.querySelectorAll('audio[data-audio-song-id]').forEach(el => {
+        if (!candidates.includes(el)) candidates.push(el);
       });
-
-      document.querySelectorAll('button[data-toggle-track-id]').forEach(btn => {
-        btn.onclick = () => {
-          const sid = btn.getAttribute('data-toggle-track-id');
-          if (sid) toggleEmbedTracker(sid);
-        };
-      });
-
-      document.querySelectorAll('button[data-step-pos-id]').forEach(btn => {
-        btn.onclick = () => {
-          const sid = btn.getAttribute('data-step-pos-id');
-          const delta = Number(btn.getAttribute('data-step') || 0);
-          if (sid) adjustSongPosition(sid, delta);
-        };
-      });
-
-      document.querySelectorAll('button[data-reset-pos-id]').forEach(btn => {
-        btn.onclick = () => {
-          const sid = btn.getAttribute('data-reset-pos-id');
-          if (!sid) return;
-          if (activeTrackerState.songId === String(sid)) {
-            activeTrackerState = { songId: sid, running: false, baseSec: 0, updatedAt: Date.now() };
-            persistActiveTracker();
-          }
-          delete savedSongPositions[String(sid)];
-          persistSongPositions();
-          const audioEl = document.querySelector(`audio[data-audio-song-id="${CSS.escape(sid)}"]`);
-          if (audioEl) {
-            try { audioEl.currentTime = 0; } catch {}
-          }
-          refreshSongPositionDisplays();
-        };
+      candidates.forEach(el => {
+        if (!el.ended && el.paused && (activeAudioEl === el || el.currentTime > 0)) {
+          el.play().catch(() => {});
+        }
       });
     }
 
@@ -1489,9 +1263,6 @@
       songs = loadLocalSongs();
       viewedProfile = loadLocalProfile();
       updateUiState();
-      if (activeTrackerState.songId && activeTrackerState.running) {
-        ensureTrackerLoop();
-      }
 
       if (!sb) return;
 
@@ -1619,13 +1390,13 @@
       if (!u) return '';
 
       if (isDirectAudioUrl(u)) {
-        return `<div class="player-box" data-song-id="${escapeAttr(song.id)}"><audio controls preload="metadata" data-audio-song-id="${escapeAttr(song.id)}" data-song-title="${escapeAttr(song.title)}" data-song-artist="${escapeAttr(song.artist || 'ไม่ระบุศิลปิน')}" src="${escapeAttr(u.toString())}"></audio></div>`;
+        return `<div class="player-box"><audio controls preload="metadata" data-audio-song-id="${escapeAttr(song.id)}" data-song-title="${escapeAttr(song.title)}" data-song-artist="${escapeAttr(song.artist || 'ไม่ระบุศิลปิน')}" src="${escapeAttr(u.toString())}"></audio></div>`;
       }
 
       const ytId = extractYouTubeId(u);
       if (ytId) {
         return `
-          <div class="player-box" data-song-id="${escapeAttr(song.id)}">
+          <div class="player-box">
             <iframe
               class="yt-frame"
               src="https://www.youtube-nocookie.com/embed/${escapeAttr(ytId)}"
@@ -1641,7 +1412,7 @@
       const sunoId = extractSunoId(u);
       if (sunoId) {
         return `
-          <div class="player-box" data-song-id="${escapeAttr(song.id)}">
+          <div class="player-box">
             <iframe
               class="suno-frame"
               src="https://suno.com/embed/${escapeAttr(sunoId)}"
@@ -1657,7 +1428,7 @@
       const spEmbed = extractSpotifyEmbedUrl(u);
       if (spEmbed) {
         return `
-          <div class="player-box" data-song-id="${escapeAttr(song.id)}">
+          <div class="player-box">
             <iframe
               class="sp-frame"
               src="${escapeAttr(spEmbed)}"
@@ -1669,7 +1440,7 @@
         `;
       }
 
-      return `<div class="player-box" data-song-id="${escapeAttr(song.id)}"><div class="player-note">กดปุ่มเปิดแผ่นเสียง/ลิงก์ด้านล่างเพื่อฟังเพลงนี้</div></div>`;
+      return `<div class="player-box"><div class="player-note">กดปุ่มเปิดแผ่นเสียง/ลิงก์ด้านล่างเพื่อฟังเพลงนี้</div></div>`;
     }
 
     function getOpenButtonLabel(platform) {
@@ -1679,39 +1450,11 @@
       return 'เปิดลิงก์';
     }
 
-    function applySavedPositionToAudio(audioEl, songId) {
-      if (!audioEl || !songId) return;
-      const savedSec = getSongSavedPosition(songId);
-      if (savedSec > 0 && (!audioEl.duration || savedSec < audioEl.duration - 0.5)) {
-        try {
-          audioEl.currentTime = savedSec;
-        } catch {}
-      }
-    }
-
     function bindAudioContinuousPlay(grid) {
       const audios = Array.from(grid.querySelectorAll('audio[data-audio-song-id]'));
       activeAudioList = audios;
 
       audios.forEach((audioEl, idx) => {
-        const sid = audioEl.getAttribute('data-audio-song-id');
-
-        audioEl.addEventListener('loadedmetadata', () => {
-          applySavedPositionToAudio(audioEl, sid);
-        });
-
-        audioEl.addEventListener('timeupdate', () => {
-          if (audioEl.currentTime > 0) {
-            setSongSavedPosition(sid, audioEl.currentTime);
-          }
-        });
-
-        audioEl.addEventListener('seeked', () => {
-          if (audioEl.currentTime >= 0) {
-            setSongSavedPosition(sid, audioEl.currentTime);
-          }
-        });
-
         audioEl.addEventListener('play', () => {
           activeAudioEl = audioEl;
           activeAudioIndex = idx;
@@ -1725,9 +1468,6 @@
         });
 
         audioEl.addEventListener('pause', () => {
-          if (!audioEl.ended && audioEl.currentTime > 0) {
-            setSongSavedPosition(sid, audioEl.currentTime);
-          }
           const parentCard = audioEl.closest('.card');
           if (parentCard && !audioEl.ended) parentCard.classList.remove('playing-now');
           syncMiniDock();
@@ -1736,9 +1476,6 @@
         audioEl.addEventListener('ended', () => {
           const parentCard = audioEl.closest('.card');
           if (parentCard) parentCard.classList.remove('playing-now');
-          delete savedSongPositions[String(sid)];
-          persistSongPositions();
-          refreshSongPositionDisplays();
           if (!autoPlayNext) {
             syncMiniDock();
             return;
@@ -1752,10 +1489,6 @@
             syncMiniDock();
           }
         });
-
-        if (audioEl.readyState >= 1) {
-          applySavedPositionToAudio(audioEl, sid);
-        }
       });
     }
 
@@ -1782,15 +1515,7 @@
     function renderSongs() {
       const prevSongId = activeAudioEl ? activeAudioEl.getAttribute('data-audio-song-id') : '';
       const wasPlaying = activeAudioEl ? !activeAudioEl.paused : false;
-
-      document.querySelectorAll('audio[data-audio-song-id]').forEach(el => {
-        const sid = el.getAttribute('data-audio-song-id');
-        if (sid && !el.ended && el.currentTime > 0) {
-          savedSongPositions[String(sid)] = Number(el.currentTime.toFixed(2));
-        }
-      });
-      syncRunningTrackerNow();
-      persistSongPositions();
+      const prevTime = activeAudioEl ? activeAudioEl.currentTime : 0;
 
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
@@ -1908,8 +1633,6 @@
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-delete-id');
           if (!id || !canManageSongs()) return;
-          delete savedSongPositions[String(id)];
-          persistSongPositions();
           songs = songs.filter(s => String(s.id) !== String(id));
           if (!currentUser) saveLocalSongs(songs);
           renderSongs();
@@ -1922,13 +1645,14 @@
       });
 
       bindAudioContinuousPlay(grid);
-      refreshSongPositionDisplays();
 
       if (prevSongId) {
         const restoredAudio = grid.querySelector(`audio[data-audio-song-id="${CSS.escape(prevSongId)}"]`);
         if (restoredAudio) {
           const applyRestored = () => {
-            applySavedPositionToAudio(restoredAudio, prevSongId);
+            if (prevTime > 0 && (!restoredAudio.duration || prevTime < restoredAudio.duration - 0.5)) {
+              try { restoredAudio.currentTime = prevTime; } catch {}
+            }
             if (wasPlaying) {
               restoredAudio.play().catch(() => {});
             }
@@ -1943,32 +1667,20 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        if (activeAudioEl && !activeAudioEl.paused && !activeAudioEl.ended) {
-          resumeAudioOnReturn = activeAudioEl;
-          const sid = activeAudioEl.getAttribute('data-audio-song-id');
-          if (sid && activeAudioEl.currentTime > 0) {
-            setSongSavedPosition(sid, activeAudioEl.currentTime);
-          }
-        }
-        syncRunningTrackerNow();
-      } else {
-        if (activeTrackerState.songId && activeTrackerState.running) {
-          syncRunningTrackerNow();
-          ensureTrackerLoop();
-        }
-        if (resumeAudioOnReturn) {
-          const target = resumeAudioOnReturn;
-          resumeAudioOnReturn = null;
-          const sid = target.getAttribute('data-audio-song-id');
-          if (sid) applySavedPositionToAudio(target, sid);
-          if (target.paused && !target.ended) {
-            target.play().catch(() => {});
-          }
-          syncMiniDock();
-        }
-        refreshSongPositionDisplays();
+      if (!document.hidden) {
+        keepAudioPlaying();
+        syncMiniDock();
       }
+    });
+
+    window.addEventListener('pageshow', () => {
+      keepAudioPlaying();
+      syncMiniDock();
+    });
+
+    window.addEventListener('focus', () => {
+      keepAudioPlaying();
+      syncMiniDock();
     });
 
     const chordModalCopyBtn = document.getElementById('chordModalCopyBtn');
