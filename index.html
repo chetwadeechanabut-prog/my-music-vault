@@ -2174,7 +2174,111 @@ document.addEventListener('visibilitychange', () => {
     }
     syncMiniDock();
   }
-});
+});const PLAY_POS_KEY = 'MY_MUSIC_VAULT_PLAY_POS_V1';
+let lastPlayingSongId = '';
+let lastPlayingSeconds = 0;
+
+function savePlayPosition(songId, sec) {
+  if (!songId || typeof sec !== 'number' || Number.isNaN(sec) || sec <= 0) return;
+  lastPlayingSongId = String(songId);
+  lastPlayingSeconds = sec;
+  try {
+    localStorage.setItem(PLAY_POS_KEY, JSON.stringify({
+      songId: lastPlayingSongId,
+      seconds: lastPlayingSeconds
+    }));
+  } catch {}
+}
+
+function readSavedPlayPosition(songId) {
+  const targetId = String(songId || '');
+  if (lastPlayingSongId === targetId && lastPlayingSeconds > 0) {
+    return lastPlayingSeconds;
+  }
+  try {
+    const raw = localStorage.getItem(PLAY_POS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && String(parsed.songId) === targetId && Number(parsed.seconds) > 0) {
+      return Number(parsed.seconds);
+    }
+  } catch {}
+  return 0;
+}
+
+function clearSavedPlayPosition(songId) {
+  if (String(lastPlayingSongId) === String(songId)) {
+    lastPlayingSongId = '';
+    lastPlayingSeconds = 0;
+  }
+  try {
+    const raw = localStorage.getItem(PLAY_POS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && String(parsed.songId) === String(songId)) {
+      localStorage.removeItem(PLAY_POS_KEY);
+    }
+  } catch {}
+}
+
+function attachTimeTracker() {
+  const audios = document.querySelectorAll('audio[data-audio-song-id]');
+  audios.forEach(audioEl => {
+    if (audioEl.dataset.timeTracked === '1') return;
+    audioEl.dataset.timeTracked = '1';
+    const songId = audioEl.getAttribute('data-audio-song-id');
+
+    audioEl.addEventListener('loadedmetadata', () => {
+      const savedSec = readSavedPlayPosition(songId);
+      if (savedSec > 0 && audioEl.duration && savedSec < audioEl.duration - 1) {
+        try { audioEl.currentTime = savedSec; } catch {}
+      }
+    });
+
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl.paused && audioEl.currentTime > 0) {
+        savePlayPosition(songId, audioEl.currentTime);
+      }
+    });
+
+    audioEl.addEventListener('ended', () => {
+      clearSavedPlayPosition(songId);
+    });
+  });
+}
+
+const origRenderSongs = typeof renderSongs === 'function' ? renderSongs : null;
+if (origRenderSongs) {
+  renderSongs = function wrappedRenderSongs() {
+    const prevSongId = activeAudioEl ? activeAudioEl.getAttribute('data-audio-song-id') : '';
+    const prevTime = activeAudioEl ? activeAudioEl.currentTime : 0;
+    const wasPlaying = activeAudioEl ? !activeAudioEl.paused : false;
+    if (prevSongId && prevTime > 0) {
+      savePlayPosition(prevSongId, prevTime);
+    }
+
+    origRenderSongs();
+    attachTimeTracker();
+
+    if (prevSongId && prevTime > 0) {
+      const restoredAudio = document.querySelector(`audio[data-audio-song-id="${CSS.escape(prevSongId)}"]`);
+      if (restoredAudio) {
+        const applyTime = () => {
+          if (!restoredAudio.duration || prevTime < restoredAudio.duration - 1) {
+            try { restoredAudio.currentTime = prevTime; } catch {}
+          }
+          if (wasPlaying) {
+            restoredAudio.play().catch(() => {});
+          }
+        };
+        if (restoredAudio.readyState >= 1) {
+          applyTime();
+        } else {
+          restoredAudio.addEventListener('loadedmetadata', applyTime, { once: true });
+        }
+      }
+    }
+  };
+  attachTimeTracker();
+}
   </script>
 </body>
 </html>
