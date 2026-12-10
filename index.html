@@ -4,212 +4,537 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Music Vault - คลังเพลง</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-2: #1a2333;
-      --text: #eef2f7;
-      --muted: #94a3b8;
-      --accent: #f59e0b;
-      --accent-2: #38bdf8;
-      --border: rgba(255, 255, 255, 0.08);
-      --danger: #ef4444;
-      --ok: #22c55e;
+      --bg-base: #070b12;
+      --bg-elevated: rgba(17, 24, 39, 0.78);
+      --bg-card: rgba(20, 29, 47, 0.82);
+      --bg-card-hover: rgba(27, 39, 63, 0.95);
+      --bg-input: rgba(9, 14, 24, 0.85);
+      --text-main: #f3f6fb;
+      --text-muted: #94a3b8;
+      --text-soft: #64748b;
+      --gold: #f59e0b;
+      --gold-bright: #fbbf24;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+      --shadow-glow: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 18px 36px -14px rgba(245, 158, 11, 0.22);
+      --radius-xl: 20px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(900px 460px at 12% -6%, rgba(245, 158, 11, 0.16), transparent 60%),
+        radial-gradient(820px 440px at 90% 4%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(700px 500px at 50% 100%, rgba(52, 211, 153, 0.07), transparent 65%),
+        var(--bg-base);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
+
     .wrap {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 16px 64px;
+      padding: 22px 16px 76px;
     }
+
+    /* Topbar */
     .topbar {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      padding: 14px 18px;
       margin-bottom: 20px;
-      padding: 14px 16px;
-      background: var(--panel);
+      background: var(--bg-elevated);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.7);
     }
+
+    .profile-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #111827;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      box-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.65);
+      flex-shrink: 0;
+    }
+
     .profile-title {
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
+      letter-spacing: -0.01em;
     }
+
     .sub-status {
-      font-size: 0.85rem;
-      color: var(--muted);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
     }
+
+    .badge-owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(52, 211, 153, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .badge-owner::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Buttons & Inputs */
     .btn-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
+
     button, input, select, textarea {
       font: inherit;
-      color: var(--text);
+      color: var(--text-main);
     }
+
     button {
-      background: var(--panel-2);
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
+      transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    button:hover { border-color: rgba(255, 255, 255, 0.25); }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
     button.primary {
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
       color: #111827;
       font-weight: 700;
       border-color: transparent;
+      box-shadow: 0 8px 20px -8px rgba(245, 158, 11, 0.65);
     }
+
+    button.primary:hover {
+      filter: brightness(1.05);
+      box-shadow: 0 12px 24px -8px rgba(245, 158, 11, 0.8);
+    }
+
+    button.ghost-accent {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+    }
+
     button.danger {
-      background: rgba(239, 68, 68, 0.15);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.34);
+      color: #fda4af;
     }
+
+    button.danger:hover {
+      background: rgba(251, 113, 133, 0.2);
+    }
+
+    /* Hero */
     .hero {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(56, 189, 248, 0.08));
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(125deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.86) 45%, rgba(56, 189, 248, 0.12));
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 18px;
+      border-radius: var(--radius-xl);
+      padding: 26px 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      gap: 18px;
     }
-    .hero h1 { margin: 0 0 4px; font-size: 1.5rem; }
-    .hero p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      margin-bottom: 6px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      max-width: 620px;
+    }
+
+    /* Owner visibility */
     .owner-only { display: none; }
     body.owner-unlocked .owner-only { display: inline-flex; }
-    body.owner-unlocked .owner-only-block { display: block; }
-    .owner-only-block { display: none; }
-    .badge-owner {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      background: rgba(34, 197, 94, 0.15);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-    }
+
+    /* Filter & Search Bar */
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 20px;
       align-items: center;
       justify-content: space-between;
     }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 5px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .tabs button {
+      border-radius: 9px;
+      padding: 7px 13px;
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .tabs button:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+      transform: none;
+    }
+
     .tabs button.active {
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
       color: #111827;
       font-weight: 700;
-      border-color: transparent;
+      box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.65);
     }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 250px;
+      max-width: 370px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
     .search-box {
-      flex: 1 1 240px;
-      max-width: 360px;
-      background: var(--panel);
+      width: 100%;
+      background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      padding: 10px 14px 10px 36px;
+      font-size: 0.9rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
+
+    .search-box:focus {
+      outline: none;
+      border-color: rgba(245, 158, 11, 0.65);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+
+    /* Cards Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 16px;
     }
+
     .card {
-      background: var(--panel);
+      position: relative;
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
+      gap: 9px;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      background: var(--bg-card-hover);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 8px;
     }
-    .card-title { font-weight: 700; font-size: 1.05rem; margin: 0; }
-    .meta { font-size: 0.85rem; color: var(--muted); }
-    .empty {
-      background: var(--panel);
-      border: 1px dashed var(--border);
-      border-radius: 14px;
-      padding: 36px 20px;
-      text-align: center;
-      color: var(--muted);
+
+    .platform-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
     }
+
+    .pill-suno {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .pill-youtube {
+      background: rgba(248, 113, 113, 0.15);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    .pill-spotify {
+      background: rgba(52, 211, 153, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .card-title {
+      margin: 2px 0 0;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .chord-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      width: fit-content;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-actions a {
+      text-decoration: none;
+    }
+
+    .empty {
+      background: rgba(17, 24, 39, 0.6);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 60;
     }
+
     .modal-backdrop.open { display: flex; }
+
     .modal {
       width: 100%;
-      max-width: 460px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+      max-width: 470px;
+      background: #111827;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.85);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
+      animation: popIn 0.16s ease-out;
     }
-    .modal h2 { margin: 0; font-size: 1.2rem; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 0.85rem; color: var(--muted); }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.97) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 1.22rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
     .field input, .field select, .field textarea {
-      background: var(--bg);
+      background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: rgba(245, 158, 11, 0.65);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+
     .modal-actions {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
-      margin-top: 6px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .topbar { top: 8px; padding: 12px 14px; }
+      .hero { padding: 20px 18px; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
-      <div>
-        <div class="profile-title" id="profileLabel">โปรไฟล์: sadoday1</div>
-        <div class="sub-status" id="ownerStatusText">โหมดผู้ชมทั่วไป</div>
+      <div class="profile-box">
+        <div class="avatar-ring" id="avatarInitial">S</div>
+        <div>
+          <div class="profile-title" id="profileLabel">โปรไฟล์: sadoday1</div>
+          <div class="sub-status" id="ownerStatusText">โหมดผู้ชมทั่วไป</div>
+        </div>
       </div>
       <div class="btn-row">
-        <button type="button" id="shareBtn">แชร์โปรไฟล์</button>
+        <button type="button" class="ghost-accent" id="shareBtn">แชร์โปรไฟล์</button>
         <button type="button" id="ownerToggleBtn">เจ้าของเว็บ</button>
       </div>
     </div>
 
     <section class="hero">
       <div>
+        <span class="hero-kicker">Personal Song &amp; Chord Archive</span>
         <h1 id="vaultTitle">My Music Vault</h1>
         <p id="vaultSubtitle">คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมคอร์ดและเครดิต</p>
       </div>
@@ -227,7 +552,10 @@
         <button type="button" data-filter="YouTube">YouTube (<span id="countYt">0</span>)</button>
         <button type="button" data-filter="Spotify">Spotify (<span id="countSp">0</span>)</button>
       </div>
-      <input type="search" class="search-box" id="searchInput" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด, เครดิต..." />
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" class="search-box" id="searchInput" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด, เครดิต..." />
+      </div>
     </div>
 
     <div class="grid" id="songGrid"></div>
@@ -366,6 +694,8 @@
     }
 
     function renderHeader() {
+      const cleanName = (state.profile || 'S').trim();
+      document.getElementById('avatarInitial').textContent = (cleanName[0] || 'S').toUpperCase();
       document.getElementById('profileLabel').textContent = 'โปรไฟล์: ' + state.profile;
       document.getElementById('vaultSubtitle').textContent = state.subtitle;
       const unlocked = isOwnerUnlocked();
@@ -373,6 +703,13 @@
         ? '<span class="badge-owner">ปลดล็อกโหมดเจ้าของเว็บแล้ว</span>'
         : 'โหมดผู้ชมทั่วไป';
       document.getElementById('ownerToggleBtn').textContent = unlocked ? 'ล็อกเจ้าของเว็บ' : 'เจ้าของเว็บ';
+    }
+
+    function getPlatformPillClass(platform) {
+      if (platform === 'Suno AI') return 'pill-suno';
+      if (platform === 'YouTube') return 'pill-youtube';
+      if (platform === 'Spotify') return 'pill-spotify';
+      return 'pill-suno';
     }
 
     function renderSongs() {
@@ -404,12 +741,14 @@
         const card = document.createElement('article');
         card.className = 'card';
         card.innerHTML = `
-          <div class="meta">${escapeHtml(song.platform)}</div>
+          <div class="card-top">
+            <span class="platform-pill ${getPlatformPillClass(song.platform)}">${escapeHtml(song.platform)}</span>
+          </div>
           <h3 class="card-title">${escapeHtml(song.title)}</h3>
           <div class="meta">ศิลปิน: ${escapeHtml(song.artist || '-')}</div>
-          <div class="meta">คอร์ด/เครดิต: ${escapeHtml(song.chord || '-')}</div>
-          <div class="btn-row" style="margin-top:auto; padding-top:8px;">
-            ${song.url ? `<a href="${escapeAttr(song.url)}" target="_blank" rel="noopener"><button type="button">เปิดลิงก์</button></a>` : ''}
+          ${song.chord ? `<div class="chord-tag">${escapeHtml(song.chord)}</div>` : ''}
+          <div class="card-actions">
+            ${song.url ? `<a href="${escapeAttr(song.url)}" target="_blank" rel="noopener"><button type="button" class="ghost-accent">เปิดลิงก์</button></a>` : ''}
             ${unlocked ? `<button type="button" class="danger" data-delete="${escapeAttr(song.id)}">ลบ</button>` : ''}
           </div>
         `;
