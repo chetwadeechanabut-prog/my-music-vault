@@ -1180,7 +1180,8 @@
           .insert({
             user_id: user.id,
             username: baseFallback,
-            subtitle: 'คลังเพลงโปรดออนไลน์'
+            subtitle: 'คลังเพลงโปรดออนไลน์',
+            avatar_url: ''
           })
           .select()
           .maybeSingle();
@@ -1191,7 +1192,8 @@
             .insert({
               user_id: user.id,
               username: suffixName,
-              subtitle: 'คลังเพลงโปรดออนไลน์'
+              subtitle: 'คลังเพลงโปรดออนไลน์',
+              avatar_url: ''
             })
             .select()
             .maybeSingle();
@@ -1207,7 +1209,9 @@
       const localProf = loadLocalProfile();
       viewedProfile = {
         ...(profileRow || localProf),
-        avatar_url: (profileRow && profileRow.avatar_url) || localProf.avatar_url || ''
+        avatar_url: (profileRow && 'avatar_url' in profileRow)
+          ? (profileRow.avatar_url || '')
+          : (localProf.avatar_url || '')
       };
       saveLocalProfile(viewedProfile);
 
@@ -1996,17 +2000,22 @@
             const existingProf = await ensureMyProfile(currentUser, username);
             const { data, error } = await sb
               .from('profiles')
-              .update({ username, subtitle })
+              .update({ username, subtitle, avatar_url: avatarUrl })
               .eq('user_id', currentUser.id)
               .select()
               .single();
 
             if (error) {
-              showSettingsMessage('บันทึกชื่อโปรไฟล์ไม่สำเร็จ: ' + formatNetworkError(error), 'err');
+              showSettingsMessage('บันทึกโปรไฟล์ไม่สำเร็จ: ' + formatNetworkError(error), 'err');
               return;
             }
 
-            myProfile = { ...(data || existingProf), username, subtitle, avatar_url: avatarUrl };
+            myProfile = {
+              ...(data || existingProf),
+              username,
+              subtitle,
+              avatar_url: (data && 'avatar_url' in data) ? (data.avatar_url || '') : avatarUrl
+            };
             viewedProfile = myProfile;
             saveLocalProfile(myProfile);
             try {
