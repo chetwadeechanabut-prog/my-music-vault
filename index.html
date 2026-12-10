@@ -1632,6 +1632,16 @@
       return 'เปิดลิงก์';
     }
 
+    function applySavedTimeToAudio(audioEl, key) {
+      if (!audioEl || !key) return;
+      const savedSec = Number(allPlayerTimers[key]?.seconds || 0);
+      if (savedSec > 0 && (!audioEl.duration || savedSec < audioEl.duration - 0.5)) {
+        try {
+          audioEl.currentTime = savedSec;
+        } catch {}
+      }
+    }
+
     function bindAudioContinuousPlay(grid) {
       const audios = Array.from(grid.querySelectorAll('audio[data-audio-song-id]'));
       activeAudioList = audios;
@@ -1642,17 +1652,26 @@
         const label = audioEl.getAttribute('data-song-title') || 'ไฟล์เสียง';
 
         audioEl.addEventListener('loadedmetadata', () => {
-          const savedSec = Number(allPlayerTimers[key]?.seconds || 0);
-          if (savedSec > 0 && audioEl.duration && savedSec < audioEl.duration - 1) {
-            try { audioEl.currentTime = savedSec; } catch {}
-          }
+          applySavedTimeToAudio(audioEl, key);
         });
 
         audioEl.addEventListener('timeupdate', () => {
-          if (!audioEl.paused && audioEl.currentTime > 0) {
+          if (audioEl.currentTime > 0) {
             allPlayerTimers[key] = {
               label,
-              seconds: Math.floor(audioEl.currentTime),
+              seconds: Number(audioEl.currentTime.toFixed(2)),
+              updatedAt: Date.now()
+            };
+            persistAllTimers();
+            refreshAllTimerBars();
+          }
+        });
+
+        audioEl.addEventListener('seeked', () => {
+          if (audioEl.currentTime >= 0) {
+            allPlayerTimers[key] = {
+              label,
+              seconds: Number(audioEl.currentTime.toFixed(2)),
               updatedAt: Date.now()
             };
             persistAllTimers();
@@ -1673,6 +1692,15 @@
         });
 
         audioEl.addEventListener('pause', () => {
+          if (!audioEl.ended && audioEl.currentTime > 0) {
+            allPlayerTimers[key] = {
+              label,
+              seconds: Number(audioEl.currentTime.toFixed(2)),
+              updatedAt: Date.now()
+            };
+            persistAllTimers();
+            refreshAllTimerBars();
+          }
           const parentCard = audioEl.closest('.card');
           if (parentCard && !audioEl.ended) parentCard.classList.remove('playing-now');
           syncMiniDock();
@@ -1697,6 +1725,10 @@
             syncMiniDock();
           }
         });
+
+        if (audioEl.readyState >= 1) {
+          applySavedTimeToAudio(audioEl, key);
+        }
       });
     }
 
@@ -1722,8 +1754,20 @@
 
     function renderSongs() {
       const prevSongId = activeAudioEl ? activeAudioEl.getAttribute('data-audio-song-id') : '';
-      const prevTime = activeAudioEl ? activeAudioEl.currentTime : 0;
       const wasPlaying = activeAudioEl ? !activeAudioEl.paused : false;
+
+      document.querySelectorAll('audio[data-audio-song-id]').forEach(el => {
+        const sid = el.getAttribute('data-audio-song-id');
+        const lbl = el.getAttribute('data-song-title') || 'ไฟล์เสียง';
+        if (sid && !el.ended && el.currentTime > 0) {
+          allPlayerTimers[`audio:${sid}`] = {
+            label: lbl,
+            seconds: Number(el.currentTime.toFixed(2)),
+            updatedAt: Date.now()
+          };
+        }
+      });
+      persistAllTimers();
 
       const grid = document.getElementById('songGrid');
       const empty = document.getElementById('emptyState');
@@ -1841,6 +1885,8 @@
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-delete-id');
           if (!id || !canManageSongs()) return;
+          delete allPlayerTimers[`audio:${id}`];
+          persistAllTimers();
           songs = songs.filter(s => String(s.id) !== String(id));
           if (!currentUser) saveLocalSongs(songs);
           renderSongs();
@@ -1855,13 +1901,11 @@
       bindAudioContinuousPlay(grid);
       refreshAllTimerBars();
 
-      if (prevSongId && prevTime > 0) {
+      if (prevSongId) {
         const restoredAudio = grid.querySelector(`audio[data-audio-song-id="${CSS.escape(prevSongId)}"]`);
         if (restoredAudio) {
           const applyRestored = () => {
-            if (!restoredAudio.duration || prevTime < restoredAudio.duration - 1) {
-              try { restoredAudio.currentTime = prevTime; } catch {}
-            }
+            applySavedTimeToAudio(restoredAudio, `audio:${prevSongId}`);
             if (wasPlaying) {
               restoredAudio.play().catch(() => {});
             }
@@ -1879,6 +1923,16 @@
       if (document.hidden) {
         if (activeAudioEl && !activeAudioEl.paused && !activeAudioEl.ended) {
           resumeAudioOnReturn = activeAudioEl;
+          const sid = activeAudioEl.getAttribute('data-audio-song-id');
+          const lbl = activeAudioEl.getAttribute('data-song-title') || 'ไฟล์เสียง';
+          if (sid && activeAudioEl.currentTime > 0) {
+            allPlayerTimers[`audio:${sid}`] = {
+              label: lbl,
+              seconds: Number(activeAudioEl.currentTime.toFixed(2)),
+              updatedAt: Date.now()
+            };
+            persistAllTimers();
+          }
         }
         syncRunningEmbedToStore();
       } else {
@@ -1889,6 +1943,8 @@
         if (resumeAudioOnReturn) {
           const target = resumeAudioOnReturn;
           resumeAudioOnReturn = null;
+          const sid = target.getAttribute('data-audio-song-id');
+          if (sid) applySavedTimeToAudio(target, `audio:${sid}`);
           if (target.paused && !target.ended) {
             target.play().catch(() => {});
           }
