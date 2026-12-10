@@ -1672,7 +1672,6 @@
     }
   });
 }
-
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
@@ -1702,7 +1701,8 @@ function syncOwnerUiVisibility() {
 
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(syncOwnerUiVisibility, 120);
-});document.addEventListener('click', (e) => {
+});
+ document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   const label = (btn.textContent || '').trim();
@@ -1718,7 +1718,10 @@ window.addEventListener('DOMContentLoaded', () => {
     e.stopImmediatePropagation();
   }
 
-  const entered = window.prompt('กรอกรหัสผ่านสำหรับเจ้าของเว็บ ):');
+  const rawInput = window.prompt('กรอกรหัสผ่านเจ้าของเว็บ:');
+  if (rawInput === null) return;
+
+  const entered = rawInput.trim();
   if (entered === '594411') {
     localStorage.setItem('OWNER_UNLOCKED', '1');
     if (modalBox) {
@@ -1729,10 +1732,10 @@ window.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[id*="owner"], [class*="owner-panel"], [class*="owner-bar"]').forEach((el) => {
       el.style.display = '';
     });
-  } else if (entered !== null) {
-    alert('รหัสผ่านไม่ถูกต้อง');
+  } else {
+    alert('รหัสผ่านไม่ถูกต้อง (กรอกมาได้: "' + entered + '")');
   }
-}, true);
+}, true);   
  window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
 </script>
 </body>
