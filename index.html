@@ -681,7 +681,7 @@
       </div>
       <form id="authForm">
         <div class="field" id="registerUsernameField" style="display:none;">
-          <label for="regUsername">ชื่อโปรไฟล์ (ไม่กรอกก็ได้)</label>
+          <label for="regUsername">ชื่อโปรไฟล์ของไอดีนี้ (ไม่กรอกก็ได้)</label>
           <input type="text" id="regUsername" placeholder="เช่น myvault หรือ chawit" />
         </div>
         <div class="field">
@@ -745,7 +745,7 @@
   <div class="modal-bg" id="settingsModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>ตั้งค่าโปรไฟล์คลังเพลง</h2>
+        <h2>ตั้งค่าโปรไฟล์ของไอดีนี้</h2>
         <button type="button" data-close="settingsModal">ปิด</button>
       </div>
       <form id="settingsForm">
@@ -757,9 +757,10 @@
           <label for="profileSubtitleInput">คำโปรยใต้ชื่อคลัง</label>
           <input type="text" id="profileSubtitleInput" placeholder="คลังเพลงโปรดออนไลน์" />
         </div>
+        <div class="auth-msg" id="settingsMsg"></div>
         <div class="modal-actions">
           <button type="button" data-close="settingsModal">ยกเลิก</button>
-          <button type="submit" class="primary-btn">บันทึกการตั้งค่า</button>
+          <button type="submit" class="primary-btn" id="saveSettingsBtn">บันทึกการตั้งค่า</button>
         </div>
       </form>
     </div>
@@ -804,12 +805,35 @@
       box.className = 'auth-msg';
     }
 
+    function showSettingsMessage(msg, type) {
+      const box = document.getElementById('settingsMsg');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = 'auth-msg ' + (type === 'ok' ? 'ok' : 'err');
+    }
+
+    function clearSettingsMessage() {
+      const box = document.getElementById('settingsMsg');
+      if (!box) return;
+      box.textContent = '';
+      box.className = 'auth-msg';
+    }
+
     function formatNetworkError(err) {
       const raw = String(err?.message || err || '');
       if (/failed to fetch|load failed|networkerror|fetch/i.test(raw)) {
         return 'เชื่อมต่อเซิร์ฟเวอร์ Supabase ไม่สำเร็จ (' + raw + ') ลองเช็กเน็ต/ปิด VPN หรือตัวบล็อกโฆษณา แล้วลองใหม่อีกครั้งครับ';
       }
       return raw || 'ลองใหม่อีกครั้งครับ';
+    }
+
+    function sanitizeUsername(raw, fallback) {
+      const cleaned = String(raw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9_-]/g, '');
+      return cleaned || fallback || 'my-vault';
     }
 
     function loadLocalSongs() {
@@ -864,6 +888,16 @@
     function closeModal(id) {
       const el = document.getElementById(id);
       if (el) el.classList.remove('open');
+    }
+
+    function stopActiveAudioAndDock() {
+      if (activeAudioEl && !activeAudioEl.paused) {
+        try { activeAudioEl.pause(); } catch {}
+      }
+      activeAudioEl = null;
+      activeAudioList = [];
+      activeAudioIndex = -1;
+      syncMiniDock();
     }
 
     function renderAutoPlayButton() {
@@ -947,9 +981,10 @@
     }
 
     async function ensureMyProfile(user, preferredUsername) {
+      const baseFallback = sanitizeUsername(preferredUsername, sanitizeUsername(user.email.split('@')[0], 'user'));
       const fallbackProf = {
         user_id: user.id,
-        username: (preferredUsername || user.email.split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'user',
+        username: baseFallback,
         subtitle: 'คลังเพลงโปรดออนไลน์'
       };
       if (!sb || !user) return fallbackProf;
@@ -961,23 +996,42 @@
           .eq('user_id', user.id)
           .maybeSingle();
 
-        if (existing) return existing;
+        if (existing) {
+          if (preferredUsername && sanitizeUsername(preferredUsername, '') && sanitizeUsername(preferredUsername, '') !== existing.username) {
+            const desired = sanitizeUsername(preferredUsername, existing.username);
+            const { data: updated } = await sb
+              .from('profiles')
+              .update({ username: desired })
+              .eq('user_id', user.id)
+              .select()
+              .maybeSingle();
+            if (updated) return updated;
+          }
+          return existing;
+        }
 
-        const baseName = fallbackProf.username;
-        const suffixName = `${baseName}_${user.id.slice(0, 4)}`;
+        const suffixName = `${baseFallback}_${user.id.slice(0, 4)}`;
 
         let { data: created, error } = await sb
           .from('profiles')
-          .insert({ user_id: user.id, username: baseName })
+          .insert({
+            user_id: user.id,
+            username: baseFallback,
+            subtitle: 'คลังเพลงโปรดออนไลน์'
+          })
           .select()
-          .single();
+          .maybeSingle();
 
-        if (error) {
+        if (error || !created) {
           const retry = await sb
             .from('profiles')
-            .insert({ user_id: user.id, username: suffixName })
+            .insert({
+              user_id: user.id,
+              username: suffixName,
+              subtitle: 'คลังเพลงโปรดออนไลน์'
+            })
             .select()
-            .single();
+            .maybeSingle();
           created = retry.data;
         }
         return created || fallbackProf;
@@ -989,7 +1043,6 @@
     async function loadVaultByProfile(profileRow) {
       viewedProfile = profileRow || loadLocalProfile();
       saveLocalProfile(viewedProfile);
-      const localList = loadLocalSongs();
 
       if (viewedProfile && viewedProfile.username) {
         try {
@@ -1007,7 +1060,7 @@
             .eq('user_id', viewedProfile.user_id)
             .order('created_at', { ascending: false });
 
-          if (!error && Array.isArray(data) && data.length > 0) {
+          if (!error && Array.isArray(data)) {
             songs = data;
             saveLocalSongs(songs);
             updateUiState();
@@ -1016,7 +1069,7 @@
         } catch {}
       }
 
-      songs = localList;
+      songs = currentUser ? [] : loadLocalSongs();
       updateUiState();
     }
 
@@ -1027,15 +1080,19 @@
 
       if (!sb) return;
 
-      sb.auth.onAuthStateChange(async (_event, session) => {
-        currentUser = session?.user || null;
-        if (currentUser) {
-          myProfile = await ensureMyProfile(currentUser);
-          await loadVaultByProfile(myProfile);
-        } else {
+      sb.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session?.user) {
+          currentUser = null;
           myProfile = null;
+          viewedProfile = { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+          songs = [];
           updateUiState();
+          return;
         }
+
+        currentUser = session.user;
+        myProfile = await ensureMyProfile(currentUser);
+        await loadVaultByProfile(myProfile);
       });
 
       try {
@@ -1327,7 +1384,7 @@
           const id = btn.getAttribute('data-delete-id');
           if (!id || !canManageSongs()) return;
           songs = songs.filter(s => String(s.id) !== String(id));
-          saveLocalSongs(songs);
+          if (!currentUser) saveLocalSongs(songs);
           renderSongs();
           if (sb && currentUser) {
             try {
@@ -1475,11 +1532,21 @@
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async () => {
+        stopActiveAudioAndDock();
         if (sb) {
           try { await sb.auth.signOut(); } catch {}
         }
         currentUser = null;
         myProfile = null;
+        viewedProfile = { username: 'my-vault', subtitle: 'คลังเพลงโปรดออนไลน์' };
+        songs = [];
+        try {
+          localStorage.removeItem(LOCAL_SONGS_KEY);
+          localStorage.removeItem(LOCAL_PROFILE_KEY);
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('u');
+          window.history.replaceState({}, '', cleanUrl.toString());
+        } catch {}
         updateUiState();
       });
     }
@@ -1500,9 +1567,10 @@
     if (addSongForm) {
       addSongForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const ownerId = (viewedProfile && viewedProfile.user_id) || currentUser?.id || null;
         const newSong = {
           id: String(Date.now()),
-          user_id: currentUser?.id || null,
+          user_id: ownerId,
           title: document.getElementById('songTitle').value.trim(),
           artist: document.getElementById('songArtist').value.trim(),
           platform: document.getElementById('songPlatform').value,
@@ -1512,12 +1580,12 @@
         };
 
         songs.unshift(newSong);
-        saveLocalSongs(songs);
+        if (!currentUser) saveLocalSongs(songs);
         e.target.reset();
         closeModal('addSongModal');
         renderSongs();
 
-        if (sb && currentUser) {
+        if (sb && currentUser && ownerId === currentUser.id) {
           try {
             const payload = {
               user_id: currentUser.id,
@@ -1530,7 +1598,6 @@
             const { data, error } = await sb.from('songs').insert(payload).select().single();
             if (!error && data) {
               songs[0] = data;
-              saveLocalSongs(songs);
               renderSongs();
             }
           } catch {}
@@ -1541,7 +1608,8 @@
     const openSettingsBtn = document.getElementById('openSettingsBtn');
     if (openSettingsBtn) {
       openSettingsBtn.addEventListener('click', () => {
-        const prof = viewedProfile || loadLocalProfile();
+        clearSettingsMessage();
+        const prof = (currentUser && myProfile) ? myProfile : (viewedProfile || loadLocalProfile());
         document.getElementById('profileUsernameInput').value = prof.username || '';
         document.getElementById('profileSubtitleInput').value = prof.subtitle || '';
         openModal('settingsModal');
@@ -1552,29 +1620,49 @@
     if (settingsForm) {
       settingsForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const username = document.getElementById('profileUsernameInput').value.trim();
-        const subtitle = document.getElementById('profileSubtitleInput').value.trim();
-        const updatedLocal = { ...(viewedProfile || loadLocalProfile()), username, subtitle };
-        viewedProfile = updatedLocal;
-        saveLocalProfile(updatedLocal);
-        closeModal('settingsModal');
-        updateUiState();
+        clearSettingsMessage();
+        const rawName = document.getElementById('profileUsernameInput').value.trim();
+        const username = sanitizeUsername(rawName, 'my-vault');
+        const subtitle = document.getElementById('profileSubtitleInput').value.trim() || 'คลังเพลงโปรดออนไลน์';
+        const saveBtn = document.getElementById('saveSettingsBtn');
+        if (saveBtn) saveBtn.disabled = true;
 
-        if (sb && currentUser) {
-          try {
+        try {
+          if (sb && currentUser) {
+            const existingProf = await ensureMyProfile(currentUser, username);
             const { data, error } = await sb
               .from('profiles')
               .update({ username, subtitle })
               .eq('user_id', currentUser.id)
               .select()
               .single();
-            if (!error && data) {
-              myProfile = data;
-              viewedProfile = data;
-              saveLocalProfile(data);
-              updateUiState();
+
+            if (error) {
+              showSettingsMessage('บันทึกชื่อโปรไฟล์ไม่สำเร็จ: ' + formatNetworkError(error), 'err');
+              return;
             }
-          } catch {}
+
+            myProfile = data || { ...existingProf, username, subtitle };
+            viewedProfile = myProfile;
+            saveLocalProfile(myProfile);
+            try {
+              const url = new URL(window.location.href);
+              url.searchParams.set('u', myProfile.username);
+              window.history.replaceState({}, '', url.toString());
+            } catch {}
+            updateUiState();
+            closeModal('settingsModal');
+          } else {
+            const updatedLocal = { ...(viewedProfile || loadLocalProfile()), username, subtitle };
+            viewedProfile = updatedLocal;
+            saveLocalProfile(updatedLocal);
+            updateUiState();
+            closeModal('settingsModal');
+          }
+        } catch (err) {
+          showSettingsMessage(formatNetworkError(err), 'err');
+        } finally {
+          if (saveBtn) saveBtn.disabled = false;
         }
       });
     }
