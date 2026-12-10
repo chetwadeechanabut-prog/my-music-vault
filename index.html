@@ -76,7 +76,209 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200"> <!-- ================= ระบบโปรไฟล์ส่วนตัว / แชร์โปรไฟล์ / ล็อกเจ้าของเว็บ ================= -->
+<style>
+  .mv-sys-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #131722;
+    border-bottom: 1px solid #242b3d;
+    color: #f1f5f9;
+    font-family: 'Prompt', sans-serif;
+    width: 100%;
+    z-index: 50;
+  }
+  .mv-btn {
+    padding: 7px 13px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Prompt', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .mv-btn:hover { opacity: 0.9; }
+  .mv-btn-share { background: #10b981; color: #fff; }
+  .mv-btn-owner { background: #f59e0b; color: #111; }
+  .mv-btn-switch { background: #242b3d; color: #f1f5f9; }
+  .mv-btn-danger { background: #ef4444; color: #fff; }
+
+  .mv-fab-plus {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    background: #10b981;
+    color: #fff;
+    font-size: 30px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    z-index: 9990;
+  }
+  .mv-fab-plus:hover { background: #059669; }
+
+  .mv-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 11, 16, 0.82);
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 16px;
+    font-family: 'Prompt', sans-serif;
+  }
+  .mv-modal.active { display: flex; }
+  .mv-box {
+    background: #131722;
+    border: 1px solid #242b3d;
+    color: #f1f5f9;
+    padding: 20px;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  }
+  .mv-box h3 { margin: 0 0 8px; font-size: 17px; }
+  .mv-input {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0 14px;
+    border-radius: 8px;
+    border: 1px solid #242b3d;
+    background: #090b10;
+    color: #f1f5f9;
+    font-family: 'Prompt', sans-serif;
+    box-sizing: border-box;
+  }
+  .mv-row { display: flex; gap: 8px; justify-content: flex-end; }
+  .mv-owner-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: #090b10;
+    border: 1px solid #242b3d;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .mv-song-card {
+    background: #131722;
+    border: 1px solid #242b3d;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    color: #f1f5f9;
+    font-family: 'Prompt', sans-serif;
+  }
+</style>
+
+<!-- แถบควบคุมด้านบนสุดของหน้าเว็บ -->
+<div class="mv-sys-bar">
+  <div>
+    <strong id="displayRoomTitle" style="font-size: 14px;">กำลังโหลดโปรไฟล์...</strong>
+    <div id="displayRoomMode" style="font-size: 12px; color: #94a3b8;"></div>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <button type="button" class="mv-btn mv-btn-share" onclick="openShareModal()">🔗 แชร์โปรไฟล์</button>
+    <button type="button" class="mv-btn mv-btn-switch" onclick="openCreateOrSwitchModal()">👤 หน้าของฉัน / สลับหน้า</button>
+    <button type="button" class="mv-btn mv-btn-owner" onclick="openOwnerModal()">🔒 เจ้าของเว็บ</button>
+  </div>
+</div>
+
+<!-- กล่องแสดงเพลงที่อัปจากปุ่ม + -->
+<div id="roomSongsContainer" style="max-width: 900px; width: 100%; margin: 12px auto 0; padding: 0 16px;"></div>
+
+<!-- ปุ่ม + มุมขวาล่างสำหรับอัปโหลดไฟล์เพลง -->
+<button type="button" id="btnPlusUploadSong" class="mv-fab-plus" title="อัปโหลดไฟล์เพลง" onclick="openUploadSongModal()">+</button>
+
+<!-- 1. หน้าต่างสร้างหน้าใหม่ / สลับหน้า -->
+<div id="modalCreateRoom" class="mv-modal">
+  <div class="mv-box">
+    <h3>สร้างหรือเข้าหน้าโปรไฟล์ของคุณ</h3>
+    <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">หน้านี้จะแยกเป็นของคุณคนเดียว ไม่ปนกับของคนอื่น</p>
+    <label style="font-size: 13px;">ชื่อโปรไฟล์ (ภาษาอังกฤษหรือตัวเลข):</label>
+    <input type="text" id="newRoomId" class="mv-input" placeholder="เช่น somchai99">
+    <label style="font-size: 13px;">รหัส PIN ส่วนตัว:</label>
+    <input type="password" id="newRoomPin" class="mv-input" placeholder="ตั้งรหัส 4-6 ตัว">
+    <div id="inviteCodeWrap" style="display:none;">
+      <label style="font-size: 13px; color:#fbbf24;">รหัสเชิญจากเจ้าของเว็บ:</label>
+      <input type="text" id="inputInviteCode" class="mv-input" placeholder="กรอกรหัสเชิญ">
+    </div>
+    <div class="mv-row">
+      <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalCreateRoom')">ปิด</button>
+      <button type="button" class="mv-btn mv-btn-share" onclick="createUserRoom()">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. หน้าต่างแชร์โปรไฟล์ -->
+<div id="modalShare" class="mv-modal">
+  <div class="mv-box">
+    <h3>🔗 แชร์โปรไฟล์นี้</h3>
+    <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">ส่งลิงก์นี้ให้เพื่อน เพื่อเข้ามาดูและฟังเพลงในหน้าของคุณ</p>
+    <input type="text" id="shareUrlInput" class="mv-input" readonly>
+    <div class="mv-row">
+      <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalShare')">ปิด</button>
+      <button type="button" class="mv-btn mv-btn-share" onclick="copyShareUrl()">คัดลอกลิงก์</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. หน้าต่างอัปโหลดไฟล์เพลงจากปุ่ม + -->
+<div id="modalUploadSong" class="mv-modal">
+  <div class="mv-box">
+    <h3>➕ อัปโหลดไฟล์เพลง</h3>
+    <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">เลือกไฟล์เพลงจากเครื่องเพื่อแปะลงในหน้านี้</p>
+    <label style="font-size: 13px;">ชื่อเพลง (เว้นว่างได้ ระบบจะใช้ชื่อไฟล์แทน):</label>
+    <input type="text" id="uploadSongTitle" class="mv-input" placeholder="เช่น เพลงของฉัน">
+    <label style="font-size: 13px;">เลือกไฟล์เสียง (MP3, WAV, M4A, OGG):</label>
+    <input type="file" id="uploadSongFile" class="mv-input" accept="audio/*">
+    <div class="mv-row">
+      <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalUploadSong')">ยกเลิก</button>
+      <button type="button" class="mv-btn mv-btn-share" onclick="submitUploadedSong()">เพิ่มเพลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. หน้าต่างล็อกตั้งค่าเจ้าของเว็บ -->
+<div id="modalOwner" class="mv-modal">
+  <div class="mv-box">
+    <h3>🔒 ระบบเจ้าของเว็บ</h3>
+    <div id="ownerAuthStep">
+      <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">กรอกรหัสผ่านเจ้าของเว็บเพื่อปลดล็อกการตั้งค่า:</p>
+      <input type="password" id="ownerPassInput" class="mv-input" placeholder="กรอกรหัสผ่านเจ้าของเว็บ">
+      <div class="mv-row">
+        <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalOwner')">ยกเลิก</button>
+        <button type="button" class="mv-btn mv-btn-owner" onclick="verifyOwnerPass()">ปลดล็อก</button>
+      </div>
+    </div>
+    <div id="ownerPanelStep" style="display:none;">
+      <label style="font-size: 13px;">รหัสเชิญก่อนสร้างหน้าใหม่ (เว้นว่าง = ใครก็สร้างได้):</label>
+      <input type="text" id="cfgInviteCode" class="mv-input" placeholder="เช่น VIP2026">
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; font-size: 13px;">
+        <input type="checkbox" id="cfgAllowCreate" checked> อนุญาตให้คนอื่นสร้างหน้าใหม่ได้
+      </label>
+      <button type="button" class="mv-btn mv-btn-share" style="width:100%; margin-bottom:14px;" onclick="saveOwnerSettings()">บันทึกการตั้งค่าเว็บ</button>
+      <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">รายชื่อโปรไฟล์ทั้งหมดในระบบ:</div>
+      <div id="ownerRoomList" style="max-height: 150px; overflow-y: auto; margin-bottom: 12px;"></div>
+      <div class="mv-row">
+        <button type="button" class="mv-btn mv-btn-switch" onclick="closeModal('modalOwner')">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+</div>
 
     <!-- ========================================== -->
     <!-- HEADER: แสดงชื่อเจ้าของคลังเพลง & ปุ่มจัดการ    -->
@@ -972,6 +1174,254 @@
                 return;
             }
 
+           <script>
+  const DB_KEY = "MUSIC_VAULT_PROFILES_V1";
+  const EMBEDDED_OWNER_PASS = "594411"; // <-- แก้รหัสล็อกเจ้าของเว็บของคุณตรงนี้ได้เลย
+
+  const songObjectUrlCache = {};
+
+  function getAppData() {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      parsed.ownerPass = EMBEDDED_OWNER_PASS;
+      return parsed;
+    }
+    return {
+      ownerPass: EMBEDDED_OWNER_PASS,
+      settings: { inviteCode: "", allowCreate: true },
+      rooms: {}
+    };
+  }
+
+  function saveAppData(data) {
+    data.ownerPass = EMBEDDED_OWNER_PASS;
+    localStorage.setItem(DB_KEY, JSON.stringify(data));
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  let currentRoomId = urlParams.get("u") || localStorage.getItem("MY_OWN_ROOM_ID") || "";
+  let isOwnerOfCurrentRoom = false;
+
+  function initVaultProfileSystem() {
+    const data = getAppData();
+    const mySavedRoom = localStorage.getItem("MY_OWN_ROOM_ID");
+    const plusBtn = document.getElementById("btnPlusUploadSong");
+
+    if (!currentRoomId || !data.rooms[currentRoomId]) {
+      document.getElementById("displayRoomTitle").innerText = "หน้าว่าง (ยังไม่มีโปรไฟล์)";
+      document.getElementById("displayRoomMode").innerText = "สร้างโปรไฟล์ของตัวเองเพื่อเริ่มแปะเพลง";
+      isOwnerOfCurrentRoom = false;
+      if (plusBtn) plusBtn.style.display = "none";
+      renderCurrentRoomSongs([]);
+      openCreateOrSwitchModal();
+      return;
+    }
+
+    isOwnerOfCurrentRoom = (mySavedRoom === currentRoomId);
+    document.getElementById("displayRoomTitle").innerText = "โปรไฟล์: " + currentRoomId;
+    document.getElementById("displayRoomMode").innerText = isOwnerOfCurrentRoom
+      ? "✅ เจ้าของหน้านี้ (กด + เพื่ออัปไฟล์เพลงหรือลบเพลงได้)"
+      : "👀 โหมดดูโปรไฟล์ (ฟังได้อย่างเดียว แก้ไขหรือลบไม่ได้)";
+
+    if (plusBtn) {
+      plusBtn.style.display = isOwnerOfCurrentRoom ? "block" : "none";
+    }
+
+    renderCurrentRoomSongs(data.rooms[currentRoomId].songs || []);
+  }
+
+  function addSongToCurrentRoom(songObject) {
+    if (!isOwnerOfCurrentRoom) return;
+    const data = getAppData();
+    data.rooms[currentRoomId].songs.push(songObject);
+    saveAppData(data);
+    renderCurrentRoomSongs(data.rooms[currentRoomId].songs);
+  }
+
+  function deleteSongFromCurrentRoom(index) {
+    if (!isOwnerOfCurrentRoom) return;
+    const data = getAppData();
+    data.rooms[currentRoomId].songs.splice(index, 1);
+    saveAppData(data);
+    renderCurrentRoomSongs(data.rooms[currentRoomId].songs);
+  }
+
+  function renderCurrentRoomSongs(songsList) {
+    const container = document.getElementById("roomSongsContainer");
+    if (!container) return;
+
+    if (!currentRoomId || !songsList || songsList.length === 0) {
+      container.innerHTML = "";
+      return;
+    }
+
+    container.innerHTML = songsList.map((song, idx) => {
+      const audioSrc = songObjectUrlCache[song.id] || "";
+      const deleteBtnHtml = isOwnerOfCurrentRoom
+        ? `<button type="button" class="mv-btn mv-btn-danger" style="padding:4px 10px;font-size:12px;" onclick="deleteSongFromCurrentRoom(${idx})">ลบ</button>`
+        : "";
+
+      const playerHtml = audioSrc
+        ? `<audio controls preload="metadata" src="${audioSrc}" style="width:100%;height:36px;margin-top:8px;"></audio>`
+        : `<div style="font-size:12px;color:#fbbf24;margin-top:6px;">ไฟล์ "${song.fileName}" พร้อมเล่นในเซสชันที่เลือกไฟล์</div>`;
+
+      return `
+        <div class="mv-song-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <strong>${song.title}</strong>
+              <div style="font-size:12px;color:#94a3b8;">${song.fileName} • ${song.addedAt || ""}</div>
+            </div>
+            ${deleteBtnHtml}
+          </div>
+          ${playerHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function openUploadSongModal() {
+    if (!currentRoomId || !isOwnerOfCurrentRoom) {
+      alert("กรุณาเข้าหน้าโปรไฟล์ของคุณก่อน");
+      return;
+    }
+    document.getElementById("uploadSongTitle").value = "";
+    document.getElementById("uploadSongFile").value = "";
+    document.getElementById("modalUploadSong").classList.add("active");
+  }
+
+  function submitUploadedSong() {
+    const fileInput = document.getElementById("uploadSongFile");
+    const titleInput = document.getElementById("uploadSongTitle");
+    const file = fileInput.files && fileInput.files[0];
+
+    if (!file) {
+      alert("กรุณาเลือกไฟล์เพลงก่อนครับ");
+      return;
+    }
+
+    const cleanFileName = file.name.replace(/\.[^/.]+$/, "");
+    const title = titleInput.value.trim() || cleanFileName || "เพลงไม่มีชื่อ";
+    const mediaId = "audio_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+
+    songObjectUrlCache[mediaId] = URL.createObjectURL(file);
+
+    addSongToCurrentRoom({
+      id: mediaId,
+      title: title,
+      fileName: file.name,
+      addedAt: new Date().toLocaleString("th-TH")
+    });
+
+    closeModal("modalUploadSong");
+  }
+
+  function openCreateOrSwitchModal() {
+    const data = getAppData();
+    document.getElementById("inviteCodeWrap").style.display = data.settings.inviteCode ? "block" : "none";
+    document.getElementById("modalCreateRoom").classList.add("active");
+  }
+
+  function createUserRoom() {
+    const data = getAppData();
+    if (!data.settings.allowCreate) {
+      alert("เจ้าของเว็บปิดการสร้างหน้าใหม่ชั่วคราว");
+      return;
+    }
+
+    const id = document.getElementById("newRoomId").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    const pin = document.getElementById("newRoomPin").value.trim();
+    const invite = document.getElementById("inputInviteCode").value.trim();
+
+    if (!id || !pin) return alert("กรุณากรอกชื่อโปรไฟล์และรหัส PIN");
+    if (data.settings.inviteCode && invite !== data.settings.inviteCode) {
+      return alert("รหัสเชิญไม่ถูกต้อง");
+    }
+
+    if (data.rooms[id]) {
+      if (data.rooms[id].pin !== pin) return alert("ชื่อนี้มีคนใช้แล้ว หรือรหัส PIN ไม่ถูกต้อง");
+    } else {
+      data.rooms[id] = { pin: pin, songs: [] };
+      saveAppData(data);
+    }
+
+    localStorage.setItem("MY_OWN_ROOM_ID", id);
+    window.location.href = window.location.pathname + "?u=" + encodeURIComponent(id);
+  }
+
+  function openShareModal() {
+    if (!currentRoomId) return alert("สร้างหน้าโปรไฟล์ของตัวเองก่อนแชร์");
+    const shareUrl = window.location.origin + window.location.pathname + "?u=" + encodeURIComponent(currentRoomId);
+    document.getElementById("shareUrlInput").value = shareUrl;
+    document.getElementById("modalShare").classList.add("active");
+  }
+
+  function copyShareUrl() {
+    const input = document.getElementById("shareUrlInput");
+    input.select();
+    navigator.clipboard.writeText(input.value);
+    alert("คัดลอกลิงก์โปรไฟล์เรียบร้อย");
+  }
+
+  function openOwnerModal() {
+    document.getElementById("ownerAuthStep").style.display = "block";
+    document.getElementById("ownerPanelStep").style.display = "none";
+    document.getElementById("ownerPassInput").value = "";
+    document.getElementById("modalOwner").classList.add("active");
+  }
+
+  function verifyOwnerPass() {
+    const data = getAppData();
+    const pass = document.getElementById("ownerPassInput").value.trim();
+    if (!pass) return alert("กรุณากรอกรหัสผ่าน");
+    if (pass !== data.ownerPass) return alert("รหัสผ่านเจ้าของเว็บไม่ถูกต้อง");
+
+    document.getElementById("ownerAuthStep").style.display = "none";
+    document.getElementById("ownerPanelStep").style.display = "block";
+    document.getElementById("cfgInviteCode").value = data.settings.inviteCode || "";
+    document.getElementById("cfgAllowCreate").checked = data.settings.allowCreate;
+    renderOwnerRoomList();
+  }
+
+  function saveOwnerSettings() {
+    const data = getAppData();
+    data.settings.inviteCode = document.getElementById("cfgInviteCode").value.trim();
+    data.settings.allowCreate = document.getElementById("cfgAllowCreate").checked;
+    saveAppData(data);
+    alert("บันทึกการตั้งค่าเรียบร้อย");
+  }
+
+  function renderOwnerRoomList() {
+    const data = getAppData();
+    const listEl = document.getElementById("ownerRoomList");
+    const roomIds = Object.keys(data.rooms);
+    if (roomIds.length === 0) {
+      listEl.innerHTML = "<div style='color:#94a3b8; font-size:13px;'>ยังไม่มีโปรไฟล์ในระบบ</div>";
+      return;
+    }
+    listEl.innerHTML = roomIds.map(id => `
+      <div class="mv-owner-item">
+        <span>${id} (${data.rooms[id].songs.length} เพลง)</span>
+        <button type="button" class="mv-btn mv-btn-danger" style="padding:4px 8px;font-size:12px;" onclick="ownerDeleteRoom('${id}')">ลบ</button>
+      </div>
+    `).join("");
+  }
+
+  function ownerDeleteRoom(id) {
+    if (!confirm("ต้องการลบโปรไฟล์ " + id + " ใช่ไหม?")) return;
+    const data = getAppData();
+    delete data.rooms[id];
+    saveAppData(data);
+    renderOwnerRoomList();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("active");
+  }
+
+  window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
+</script>
             if (editId) {
                 const idx = songs.findIndex(s => s.id === editId);
                 if (idx !== -1) {
