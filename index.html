@@ -423,6 +423,26 @@
       resize: vertical;
     }
 
+    .auth-msg {
+      margin: 8px 0 12px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .auth-msg.ok {
+      display: block;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .auth-msg.err { display: block; }
+
     .modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -446,9 +466,9 @@
       </div>
 
       <div class="actions">
-        <button type="button" class="primary-btn" id="openAddSongBtn">+ เพิ่มเพลง</button>
-        <button type="button" id="authOpenBtn">ล็อกอิน / สมัครไอดี</button>
+        <button type="button" class="primary-btn" id="authOpenBtn">ล็อกอิน / สมัครไอดี</button>
         <button type="button" id="logoutBtn" style="display:none;">ออกจากระบบ</button>
+        <button type="button" class="primary-btn" id="openAddSongBtn">+ เพิ่มเพลง</button>
         <button type="button" class="cyan-btn" id="myVaultBtn" style="display:none;">กลับคลังของฉัน</button>
         <button type="button" id="openSettingsBtn">ตั้งค่าโปรไฟล์</button>
         <button type="button" id="backupBtn">สำรองข้อมูล JSON</button>
@@ -487,7 +507,7 @@
       </div>
       <form id="authForm">
         <div class="field" id="registerUsernameField" style="display:none;">
-          <label for="regUsername">ชื่อโปรไฟล์ (ใช้ในลิงก์ ?u=...)</label>
+          <label for="regUsername">ชื่อโปรไฟล์ (ไม่กรอกก็ได้)</label>
           <input type="text" id="regUsername" placeholder="เช่น myvault หรือ chawit" />
         </div>
         <div class="field">
@@ -498,6 +518,7 @@
           <label for="authPassword">รหัสผ่าน</label>
           <input type="password" id="authPassword" required placeholder="อย่างน้อย 6 ตัวอักษร" />
         </div>
+        <div class="auth-msg" id="authMsg"></div>
         <div class="modal-actions">
           <button type="button" data-close="authModal">ยกเลิก</button>
           <button type="submit" class="primary-btn" id="authSubmitBtn">เข้าสู่ระบบ</button>
@@ -591,6 +612,20 @@
     let autoPlayNext = localStorage.getItem(AUTO_PLAY_KEY) !== '0';
     let currentFilter = 'all';
     let searchQuery = '';
+
+    function showAuthMessage(msg, type) {
+      const box = document.getElementById('authMsg');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = 'auth-msg ' + (type === 'ok' ? 'ok' : 'err');
+    }
+
+    function clearAuthMessage() {
+      const box = document.getElementById('authMsg');
+      if (!box) return;
+      box.textContent = '';
+      box.className = 'auth-msg';
+    }
 
     function loadLocalSongs() {
       try {
@@ -701,7 +736,7 @@
         } else if (currentUser && viewedProfile.user_id) {
           statusEl.innerHTML = `<span class="pill-warn">กำลังดูคลังของ ${escapeHtml(viewedProfile.username || '')}</span>`;
         } else {
-          statusEl.innerHTML = '<span class="pill-ok">เพิ่มเพลง/วางลิงก์ได้ทันที</span>';
+          statusEl.innerHTML = '<span class="pill-warn">ยังไม่ได้ล็อกอิน • กด "+ เพิ่มเพลง" ใช้งานได้ทันที</span>';
         }
       }
 
@@ -709,7 +744,13 @@
     }
 
     async function ensureMyProfile(user, preferredUsername) {
-      if (!sb || !user) return loadLocalProfile();
+      const fallbackProf = {
+        user_id: user.id,
+        username: (preferredUsername || user.email.split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'user',
+        subtitle: 'คลังเพลงโปรดออนไลน์'
+      };
+      if (!sb || !user) return fallbackProf;
+
       try {
         const { data: existing } = await sb
           .from('profiles')
@@ -719,10 +760,8 @@
 
         if (existing) return existing;
 
-        const baseName = (preferredUsername || user.email.split('@')[0] || 'user')
-          .toLowerCase()
-          .replace(/[^a-z0-9_-]/g, '') || 'user';
-        const fallbackName = `${baseName}_${user.id.slice(0, 4)}`;
+        const baseName = fallbackProf.username;
+        const suffixName = `${baseName}_${user.id.slice(0, 4)}`;
 
         let { data: created, error } = await sb
           .from('profiles')
@@ -733,19 +772,20 @@
         if (error) {
           const retry = await sb
             .from('profiles')
-            .insert({ user_id: user.id, username: fallbackName })
+            .insert({ user_id: user.id, username: suffixName })
             .select()
             .single();
           created = retry.data;
         }
-        return created || loadLocalProfile();
+        return created || fallbackProf;
       } catch {
-        return loadLocalProfile();
+        return fallbackProf;
       }
     }
 
     async function loadVaultByProfile(profileRow) {
       viewedProfile = profileRow || loadLocalProfile();
+      saveLocalProfile(viewedProfile);
       const localList = loadLocalSongs();
 
       if (viewedProfile && viewedProfile.username) {
@@ -766,6 +806,7 @@
 
           if (!error && Array.isArray(data) && data.length > 0) {
             songs = data;
+            saveLocalSongs(songs);
             updateUiState();
             return;
           }
@@ -782,6 +823,17 @@
       updateUiState();
 
       if (!sb) return;
+
+      sb.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        if (currentUser) {
+          myProfile = await ensureMyProfile(currentUser);
+          await loadVaultByProfile(myProfile);
+        } else {
+          myProfile = null;
+          updateUiState();
+        }
+      });
 
       try {
         const { data: sessionData } = await sb.auth.getSession();
@@ -804,7 +856,6 @@
 
           if (targetProfile) {
             await loadVaultByProfile(targetProfile);
-            return;
           }
         }
       } catch {}
@@ -1051,7 +1102,10 @@
 
     const authOpenBtn = document.getElementById('authOpenBtn');
     if (authOpenBtn) {
-      authOpenBtn.addEventListener('click', () => openModal('authModal'));
+      authOpenBtn.addEventListener('click', () => {
+        clearAuthMessage();
+        openModal('authModal');
+      });
     }
 
     const tabLogin = document.getElementById('tabLogin');
@@ -1059,6 +1113,7 @@
     if (tabLogin) {
       tabLogin.addEventListener('click', () => {
         authMode = 'login';
+        clearAuthMessage();
         tabLogin.classList.add('active');
         if (tabRegister) tabRegister.classList.remove('active');
         const regField = document.getElementById('registerUsernameField');
@@ -1070,6 +1125,7 @@
     if (tabRegister) {
       tabRegister.addEventListener('click', () => {
         authMode = 'register';
+        clearAuthMessage();
         tabRegister.classList.add('active');
         if (tabLogin) tabLogin.classList.remove('active');
         const regField = document.getElementById('registerUsernameField');
@@ -1083,43 +1139,55 @@
     if (authForm) {
       authForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearAuthMessage();
         const email = document.getElementById('authEmail').value.trim();
         const password = document.getElementById('authPassword').value;
         const preferredUsername = document.getElementById('regUsername')?.value.trim() || '';
+        const submitBtn = document.getElementById('authSubmitBtn');
 
         if (!sb) {
-          alert('ไม่สามารถเชื่อมต่อระบบล็อกอินออนไลน์ได้ แต่ยังเพิ่มเพลงและวางลิงก์ใช้งานในเครื่องได้ตามปกติครับ');
+          showAuthMessage('ไม่พบตัวเชื่อมต่อ Supabase ลองรีเฟรชหน้าเว็บอีกครั้งครับ', 'err');
           return;
         }
+
+        if (submitBtn) submitBtn.disabled = true;
 
         try {
           if (authMode === 'register') {
             const { data, error } = await sb.auth.signUp({ email, password });
             if (error) {
-              alert('สมัครไม่สำเร็จ: ' + error.message);
+              showAuthMessage('สมัครไม่สำเร็จ: ' + error.message, 'err');
               return;
             }
-            if (data?.user) {
-              currentUser = data.user;
+            if (data?.session?.user) {
+              currentUser = data.session.user;
               myProfile = await ensureMyProfile(currentUser, preferredUsername);
-              closeModal('authModal');
-              await loadVaultByProfile(myProfile);
+              showAuthMessage('สมัครและล็อกอินสำเร็จแล้ว', 'ok');
+              setTimeout(async () => {
+                closeModal('authModal');
+                await loadVaultByProfile(myProfile);
+              }, 350);
             } else {
-              alert('สมัครแล้ว ลองกดเข้าสู่ระบบได้เลยครับ');
+              showAuthMessage('สมัครบัญชีแล้ว! ถ้าล็อกอินไม่ได้ ลองกดปุ่ม "เข้าสู่ระบบ" หรือตรวจกล่องอีเมลครับ', 'ok');
             }
           } else {
             const { data, error } = await sb.auth.signInWithPassword({ email, password });
             if (error) {
-              alert('ล็อกอินไม่สำเร็จ: ' + error.message);
+              showAuthMessage('ล็อกอินไม่สำเร็จ: ' + error.message, 'err');
               return;
             }
             currentUser = data.user;
             myProfile = await ensureMyProfile(currentUser, preferredUsername);
-            closeModal('authModal');
-            await loadVaultByProfile(myProfile);
+            showAuthMessage('ล็อกอินสำเร็จแล้ว', 'ok');
+            setTimeout(async () => {
+              closeModal('authModal');
+              await loadVaultByProfile(myProfile);
+            }, 350);
           }
-        } catch {
-          alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ชั่วคราว สามารถกด "+ เพิ่มเพลง" เพื่อวางลิงก์ใช้งานได้ทันทีครับ');
+        } catch (err) {
+          showAuthMessage('เชื่อมต่อไม่สำเร็จ: ' + (err?.message || 'ลองใหม่อีกครั้งครับ'), 'err');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
       });
     }
