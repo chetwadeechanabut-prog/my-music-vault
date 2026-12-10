@@ -10,8 +10,8 @@
   <style>
     :root {
       --bg: #070911;
-      --surface: rgba(16, 22, 38, 0.84);
-      --surface-2: rgba(24, 33, 56, 0.92);
+      --surface: rgba(16, 22, 38, 0.86);
+      --surface-2: rgba(24, 33, 56, 0.94);
       --ink: #f8fafc;
       --muted: #94a3b8;
       --gold: #f59e0b;
@@ -33,38 +33,34 @@
       color: var(--ink);
       background-color: var(--bg);
       background-image:
-        radial-gradient(circle at 10% 8%, rgba(245, 158, 11, 0.22), transparent 36%),
-        radial-gradient(circle at 90% 12%, rgba(168, 85, 247, 0.2), transparent 38%),
-        radial-gradient(circle at 55% 88%, rgba(34, 211, 238, 0.14), transparent 42%),
-        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-      background-size: auto, auto, auto, 28px 28px, 28px 28px;
-      background-position: center, center, center, -1px -1px, -1px -1px;
-      line-height: 1.55;
+        radial-gradient(circle at 10% 8%, rgba(245, 158, 11, 0.2), transparent 36%),
+        radial-gradient(circle at 90% 12%, rgba(168, 85, 247, 0.18), transparent 38%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: auto, auto, 28px 28px, 28px 28px;
+      line-height: 1.5;
       overflow-x: hidden;
     }
 
     .container {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 16px 80px;
+      padding: 16px 14px 64px;
     }
 
     .topbar {
       position: relative;
-      overflow: hidden;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      padding: 15px 18px;
-      margin-bottom: 20px;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
       background: var(--surface);
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.8);
+      border-radius: 16px;
     }
 
     .topbar::before {
@@ -74,38 +70,34 @@
       left: 0;
       right: 0;
       height: 3px;
+      border-radius: 16px 16px 0 0;
       background: linear-gradient(90deg, var(--gold), var(--violet), var(--cyan), var(--emerald));
     }
 
     .profile-wrap {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .badge-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 1.1rem;
+      font-size: 1rem;
       color: #090d16;
       background: linear-gradient(135deg, var(--gold-2), var(--gold));
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25), 0 8px 20px -6px rgba(245, 158, 11, 0.7);
       flex-shrink: 0;
     }
 
-    .profile-name {
-      font-weight: 800;
-      font-size: 1.02rem;
-    }
+    .profile-name { font-weight: 800; font-size: 0.96rem; }
 
     .status-line {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-top: 2px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -115,32 +107,23 @@
     .unlocked-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 2px 10px;
+      gap: 5px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: #6ee7b7;
       background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-    }
-
-    .unlocked-pill::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.38);
     }
 
     .locked-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 2px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: #fde68a;
       background: rgba(245, 158, 11, 0.14);
@@ -154,7 +137,7 @@
       align-items: center;
     }
 
-    button, input, select {
+    button, input, select, textarea {
       font: inherit;
       color: var(--ink);
     }
@@ -162,18 +145,17 @@
     button {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 9px 14px;
-      font-size: 0.87rem;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease;
+      transition: background 0.16s ease, border-color 0.16s ease;
     }
 
     button:hover {
       background: rgba(255, 255, 255, 0.12);
       border-color: var(--line-bright);
-      transform: translateY(-1px);
     }
 
     button.gold-btn {
@@ -181,67 +163,52 @@
       color: #090d16;
       font-weight: 800;
       border: none;
-      box-shadow: 0 8px 22px -6px rgba(245, 158, 11, 0.7);
     }
 
     button.cyan-btn {
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.18));
-      border-color: rgba(34, 211, 238, 0.42);
+      background: rgba(34, 211, 238, 0.15);
+      border-color: rgba(34, 211, 238, 0.38);
       color: #a5f3fc;
     }
 
     button.danger-btn {
       background: rgba(244, 63, 94, 0.14);
-      border-color: rgba(244, 63, 94, 0.38);
+      border-color: rgba(244, 63, 94, 0.36);
       color: #fda4af;
     }
 
+    button.auto-on {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
     .hero {
-      position: relative;
-      overflow: hidden;
-      border-radius: 22px;
-      padding: 26px 24px;
-      margin-bottom: 22px;
-      border: 1px solid var(--line);
-      background:
-        repeating-linear-gradient(
-          -45deg,
-          rgba(255, 255, 255, 0.02) 0px,
-          rgba(255, 255, 255, 0.02) 2px,
-          transparent 2px,
-          transparent 12px
-        ),
-        linear-gradient(125deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.88) 48%, rgba(168, 85, 247, 0.18));
-      box-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.85);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 18px;
-    }
-
-    .hero-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--gold-2);
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.32);
-      margin-bottom: 8px;
+      gap: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 2px,
+          transparent 2px,
+          transparent 12px
+        ),
+        linear-gradient(125deg, rgba(245, 158, 11, 0.15), rgba(15, 23, 42, 0.9) 50%, rgba(168, 85, 247, 0.15));
     }
 
     .hero h1 {
-      margin: 0 0 6px;
-      font-size: clamp(1.6rem, 3.2vw, 2.15rem);
+      margin: 0 0 4px;
+      font-size: clamp(1.35rem, 2.5vw, 1.75rem);
       font-weight: 800;
-      letter-spacing: -0.025em;
-      background: linear-gradient(90deg, #ffffff 0%, #fde68a 55%, #c4b5fd 100%);
+      background: linear-gradient(90deg, #ffffff 0%, #fde68a 60%, #c4b5fd 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -250,23 +217,22 @@
     .hero p {
       margin: 0;
       color: var(--muted);
-      font-size: 0.94rem;
-      max-width: 620px;
+      font-size: 0.88rem;
     }
 
     .eq-bars {
       display: flex;
       align-items: flex-end;
-      gap: 5px;
-      height: 34px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: rgba(7, 9, 17, 0.65);
+      gap: 4px;
+      height: 28px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(7, 9, 17, 0.7);
       border: 1px solid var(--line);
     }
 
     .eq-bars span {
-      width: 4px;
+      width: 3.5px;
       border-radius: 999px;
       background: linear-gradient(180deg, var(--cyan), var(--violet), var(--gold));
     }
@@ -284,18 +250,27 @@
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1 1 260px;
+      justify-content: flex-end;
     }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      padding: 6px;
-      border-radius: 14px;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 12px;
       background: var(--surface);
       border: 1px solid var(--line);
     }
@@ -304,75 +279,56 @@
       background: transparent;
       border-color: transparent;
       color: var(--muted);
-      border-radius: 10px;
-      padding: 7px 13px;
-    }
-
-    .tabs button:hover {
-      color: var(--ink);
-      background: rgba(255, 255, 255, 0.06);
-      transform: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
     }
 
     .tabs button.active {
       background: linear-gradient(135deg, var(--gold-2), var(--gold));
       color: #090d16;
       font-weight: 800;
-      box-shadow: 0 4px 16px -4px rgba(245, 158, 11, 0.7);
     }
 
     .search-box {
-      flex: 1 1 240px;
-      max-width: 360px;
+      flex: 1 1 200px;
+      max-width: 300px;
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-    }
-
-    .search-box:focus {
-      outline: none;
-      border-color: rgba(34, 211, 238, 0.55);
-      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+      align-items: start;
     }
 
     .card {
-      position: relative;
-      overflow: hidden;
       background: var(--surface);
       border: 1px solid var(--line);
       border-left: 4px solid var(--gold);
-      border-radius: 18px;
-      padding: 18px;
+      border-radius: 16px;
+      padding: 15px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.8);
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      gap: 8px;
+      transition: border-color 0.16s ease;
     }
 
     .card.plat-YouTube { border-left-color: var(--rose); }
     .card.plat-Spotify { border-left-color: var(--emerald); }
-
-    .card:hover {
-      transform: translateY(-3px);
-      background: var(--surface-2);
-      border-color: var(--line-bright);
-    }
+    .card.playing-now { border-color: rgba(16, 185, 129, 0.65); }
 
     .pill {
       display: inline-flex;
       width: fit-content;
-      padding: 3px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       font-weight: 700;
     }
 
@@ -380,33 +336,33 @@
     .pill-youtube { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
     .pill-spotify { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
 
-    .card-title { margin: 0; font-size: 1.08rem; font-weight: 800; }
-    .meta { font-size: 0.85rem; color: var(--muted); }
+    .card-title { margin: 0; font-size: 1.04rem; font-weight: 800; }
+    .meta { font-size: 0.82rem; color: var(--muted); }
 
-    .chord-chip {
-      display: inline-block;
-      width: fit-content;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #a5f3fc;
-      background: rgba(34, 211, 238, 0.11);
-      border: 1px dashed rgba(34, 211, 238, 0.35);
+    .chord-scroll {
+      max-height: 92px;
+      overflow-y: auto;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      color: #bae6fd;
+      background: rgba(7, 9, 17, 0.75);
+      border: 1px solid rgba(34, 211, 238, 0.24);
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .player-box {
-      margin-top: 4px;
-      border-radius: 12px;
+      border-radius: 11px;
       overflow: hidden;
       border: 1px solid var(--line);
-      background: rgba(7, 9, 17, 0.78);
+      background: rgba(7, 9, 17, 0.85);
     }
 
     .player-box audio {
       display: block;
       width: 100%;
-      height: 38px;
+      height: 36px;
     }
 
     .player-box iframe {
@@ -416,7 +372,11 @@
     }
 
     .player-box iframe.yt-frame {
-      aspect-ratio: 16 / 9;
+      height: 175px;
+    }
+
+    .player-box iframe.suno-frame {
+      height: 132px;
     }
 
     .player-box iframe.sp-frame {
@@ -424,63 +384,39 @@
     }
 
     .player-note {
-      padding: 8px 10px;
-      font-size: 0.78rem;
+      padding: 7px 10px;
+      font-size: 0.76rem;
       color: var(--muted);
     }
 
     .card-foot {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
-      margin-top: auto;
-      padding-top: 12px;
+      padding-top: 8px;
       border-top: 1px solid var(--line);
     }
 
     .card-foot a { text-decoration: none; }
 
     .empty-box {
-      position: relative;
-      overflow: hidden;
-      background:
-        repeating-linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.02) 0px,
-          rgba(255, 255, 255, 0.02) 1px,
-          transparent 1px,
-          transparent 24px
-        ),
-        var(--surface);
+      background: var(--surface);
       border: 1px dashed var(--line-bright);
-      border-radius: 20px;
-      padding: 46px 20px;
+      border-radius: 16px;
+      padding: 36px 18px;
       text-align: center;
       color: var(--muted);
-    }
-
-    .empty-icon {
-      display: inline-grid;
-      place-items: center;
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      margin-bottom: 10px;
-      font-size: 1.25rem;
-      color: var(--gold-2);
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.28);
     }
 
     .modal-bg {
       position: fixed;
       inset: 0;
       background: rgba(3, 6, 15, 0.78);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 60;
     }
 
@@ -488,58 +424,47 @@
 
     .modal-card {
       width: 100%;
-      max-width: 460px;
+      max-width: 450px;
+      max-height: 90vh;
+      overflow-y: auto;
       background: #101728;
       border: 1px solid var(--line-bright);
-      border-radius: 20px;
-      padding: 22px;
-      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.9);
+      border-radius: 18px;
+      padding: 20px;
     }
 
-    .modal-card h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; }
+    .modal-card h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 800; }
 
     .pin-box {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 14px;
-      background: rgba(7, 9, 17, 0.65);
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(7, 9, 17, 0.7);
       border: 1px dashed rgba(245, 158, 11, 0.35);
     }
 
-    .pin-box-title {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--gold-2);
-      margin-bottom: 4px;
-    }
+    .pin-box-title { font-size: 0.84rem; font-weight: 700; color: var(--gold-2); margin-bottom: 3px; }
+    .pin-hint { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
+    .pin-input { letter-spacing: 0.35em; font-weight: 800; text-align: center; }
 
-    .pin-hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-
-    .pin-input {
-      letter-spacing: 0.35em;
-      font-weight: 800;
-      text-align: center;
-    }
-
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 11px; }
-    .field label { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
-    .field input, .field select {
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    .field input, .field select, .field textarea {
       background: #080c16;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
     }
+
+    .field textarea { min-height: 68px; resize: vertical; }
 
     .modal-btns {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
   </style>
 </head>
@@ -561,9 +486,8 @@
 
     <section class="hero">
       <div>
-        <div class="hero-tag">✦ Studio Vault &amp; Chord Deck</div>
         <h1 id="vaultTitle">My Music Vault</h1>
-        <p id="vaultSubtitle">คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมคอร์ดและเครดิต</p>
+        <p id="vaultSubtitle">คลังเพลงโปรดจาก Suno AI, YouTube, Spotify พร้อมแผ่นเสียงและคอร์ด</p>
       </div>
       <div class="actions">
         <div class="eq-bars" aria-hidden="true">
@@ -582,14 +506,14 @@
         <button type="button" data-filter="YouTube">YouTube (<span id="countYt">0</span>)</button>
         <button type="button" data-filter="Spotify">Spotify (<span id="countSp">0</span>)</button>
       </div>
-      <input type="search" class="search-box" id="searchInput" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด, เครดิต..." />
+      <div class="toolbar-right">
+        <button type="button" class="auto-on" id="autoPlayToggleBtn">เล่นต่อเนื่อง: เปิด</button>
+        <input type="search" class="search-box" id="searchInput" placeholder="ค้นหาชื่อเพลง, ศิลปิน, คอร์ด..." />
+      </div>
     </div>
 
     <div class="grid" id="songGrid"></div>
-    <div class="empty-box" id="emptyState" style="display:none;">
-      <div class="empty-icon">♪</div>
-      <div>ยังไม่มีเพลงในหมวดนี้</div>
-    </div>
+    <div class="empty-box" id="emptyState" style="display:none;">ยังไม่มีเพลงในหมวดนี้</div>
   </div>
 
   <!-- Modal แปะเพลงใหม่ -->
@@ -599,7 +523,7 @@
       <form id="addSongForm">
         <div class="field">
           <label for="songTitle">ชื่อเพลง</label>
-          <input id="songTitle" required placeholder="เช่น สัญญาหน้าเกี่ยว" />
+          <input id="songTitle" required placeholder="เช่น วันที่ไม่มีเธอ" />
         </div>
         <div class="field">
           <label for="songArtist">ศิลปิน / ผู้สร้าง</label>
@@ -614,12 +538,12 @@
           </select>
         </div>
         <div class="field">
-          <label for="songChord">คอร์ด / เครดิต</label>
-          <input id="songChord" placeholder="เช่น G - D - Em - C" />
+          <label for="songChord">คอร์ด / เนื้อเพลง / เครดิต</label>
+          <textarea id="songChord" placeholder="เช่น G - D - Em - C"></textarea>
         </div>
         <div class="field">
-          <label for="songUrl">ลิงก์เพลง / ลิงก์ไฟล์เสียงตรง (.mp3, .wav)</label>
-          <input id="songUrl" type="url" placeholder="https://..." />
+          <label for="songUrl">ลิงก์แผ่นเสียง Suno / YouTube / Spotify / ไฟล์เสียงตรง (.mp3, .wav)</label>
+          <input id="songUrl" type="url" placeholder="https://suno.com/song/... หรือ https://..." />
         </div>
         <div class="modal-btns">
           <button type="button" data-close="addSongModal">ยกเลิก</button>
@@ -659,7 +583,7 @@
               autocomplete="new-password"
             />
           </div>
-          <div class="modal-btns" style="margin-top:10px; justify-content:flex-start;">
+          <div class="modal-btns" style="margin-top:8px; justify-content:flex-start;">
             <button type="button" class="danger-btn" id="clearPinBtn">ลบรหัส PIN ของไอดีนี้</button>
           </div>
         </div>
@@ -677,16 +601,18 @@
     const STORAGE_KEY = 'MY_MUSIC_VAULT_DATA_V1';
     const PINS_KEY = 'OWNER_PINS_V1';
     const UNLOCKED_IDS_KEY = 'OWNER_UNLOCKED_PROFILES_V1';
+    const AUTO_PLAY_KEY = 'MY_MUSIC_VAULT_AUTOPLAY_V1';
 
     const defaultState = {
       profile: 'sadoday1',
-      subtitle: 'คลังเพลงโปรดจากทุกแพลตฟอร์ม Suno AI, YouTube, Spotify พร้อมคอร์ดและเครดิต',
+      subtitle: 'คลังเพลงโปรดจาก Suno AI, YouTube, Spotify พร้อมแผ่นเสียงและคอร์ด',
       songs: []
     };
 
     let state = loadState();
     let pinsMap = loadPinsMap();
     let unlockedIds = loadUnlockedIds();
+    let autoPlayNext = loadAutoPlaySetting();
     let currentFilter = 'all';
     let searchQuery = '';
 
@@ -741,6 +667,17 @@
       localStorage.setItem(UNLOCKED_IDS_KEY, JSON.stringify(unlockedIds));
     }
 
+    function loadAutoPlaySetting() {
+      const saved = localStorage.getItem(AUTO_PLAY_KEY);
+      return saved === null ? true : saved === '1';
+    }
+
+    function renderAutoPlayButton() {
+      const btn = document.getElementById('autoPlayToggleBtn');
+      btn.textContent = autoPlayNext ? 'เล่นต่อเนื่อง: เปิด' : 'เล่นต่อเนื่อง: ปิด';
+      btn.classList.toggle('auto-on', autoPlayNext);
+    }
+
     async function hashPin(pin) {
       if (window.crypto && window.crypto.subtle) {
         const data = new TextEncoder().encode(pin);
@@ -756,8 +693,7 @@
     }
 
     function hasPinForCurrentProfile() {
-      const id = getProfileId(state.profile);
-      return Boolean(pinsMap[id]);
+      return Boolean(pinsMap[getProfileId(state.profile)]);
     }
 
     function isCurrentProfileUnlocked() {
@@ -778,8 +714,7 @@
     }
 
     function applyUnlockUi() {
-      const activeUnlocked = isCurrentProfileUnlocked();
-      document.body.classList.toggle('owner-unlocked', activeUnlocked);
+      document.body.classList.toggle('owner-unlocked', isCurrentProfileUnlocked());
       renderHeader();
       renderSongs();
     }
@@ -842,12 +777,6 @@
       }
     }
 
-    function getPillClass(platform) {
-      if (platform === 'YouTube') return 'pill-youtube';
-      if (platform === 'Spotify') return 'pill-spotify';
-      return 'pill-suno';
-    }
-
     function parseSafeUrl(rawUrl) {
       if (!rawUrl) return null;
       try {
@@ -857,17 +786,34 @@
       return null;
     }
 
+    function detectPlatform(song, urlObj) {
+      if (urlObj) {
+        const h = urlObj.hostname.replace(/^www\./, '').toLowerCase();
+        if (h.includes('suno.com') || h.includes('suno.ai')) return 'Suno AI';
+        if (h.includes('youtube.com') || h === 'youtu.be') return 'YouTube';
+        if (h.includes('spotify.com')) return 'Spotify';
+      }
+      return song.platform || 'Suno AI';
+    }
+
+    function getPillClass(platform) {
+      if (platform === 'YouTube') return 'pill-youtube';
+      if (platform === 'Spotify') return 'pill-spotify';
+      return 'pill-suno';
+    }
+
+    function extractSunoId(u) {
+      const h = u.hostname.replace(/^www\./, '').toLowerCase();
+      if (!h.includes('suno.com') && !h.includes('suno.ai')) return null;
+      const m = u.pathname.match(/\/(?:song|embed)\/([a-zA-Z0-9-]+)/);
+      return m ? m[1] : null;
+    }
+
     function extractYouTubeId(u) {
       const host = u.hostname.replace(/^www\./, '').toLowerCase();
-      if (host === 'youtu.be') {
-        const id = u.pathname.replace('/', '').trim();
-        return id || null;
-      }
+      if (host === 'youtu.be') return u.pathname.replace('/', '').trim() || null;
       if (host.endsWith('youtube.com')) {
-        if (u.pathname.startsWith('/shorts/')) {
-          return u.pathname.split('/')[2] || null;
-        }
-        if (u.pathname.startsWith('/embed/')) {
+        if (u.pathname.startsWith('/shorts/') || u.pathname.startsWith('/embed/')) {
           return u.pathname.split('/')[2] || null;
         }
         return u.searchParams.get('v');
@@ -889,14 +835,30 @@
       return /\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/i.test(u.pathname + u.search);
     }
 
-    function renderPlayerHtml(rawUrl) {
+    function renderPlayerHtml(rawUrl, songId) {
       const u = parseSafeUrl(rawUrl);
       if (!u) return '';
 
       if (isDirectAudioUrl(u)) {
         return `
           <div class="player-box">
-            <audio controls preload="none" src="${escapeAttr(u.toString())}"></audio>
+            <audio controls preload="metadata" data-audio-song-id="${escapeAttr(songId)}" src="${escapeAttr(u.toString())}"></audio>
+          </div>
+        `;
+      }
+
+      const sunoId = extractSunoId(u);
+      if (sunoId) {
+        return `
+          <div class="player-box">
+            <iframe
+              class="suno-frame"
+              src="https://suno.com/embed/${escapeAttr(sunoId)}"
+              title="Suno disc player"
+              allow="autoplay; clipboard-write; encrypted-media"
+              loading="lazy"
+            ></iframe>
+            <div class="player-note">หากแผ่นเสียง Suno ไม่โหลด กดปุ่มเปิดแผ่นเสียงด้านล่างได้เลย</div>
           </div>
         `;
       }
@@ -931,11 +893,48 @@
         `;
       }
 
-      return `
-        <div class="player-box">
-          <div class="player-note">ลิงก์นี้ไม่ได้เป็นไฟล์เสียงตรงหรือลิงก์ที่ฝังเล่นในเว็บได้ — กด "เปิดลิงก์" ด้านล่างเพื่อฟังได้เลย</div>
-        </div>
-      `;
+      return `<div class="player-box"><div class="player-note">กดปุ่มเปิดแผ่นเสียง/ลิงก์ด้านล่างเพื่อฟังเพลงนี้</div></div>`;
+    }
+
+    function getOpenButtonLabel(platform) {
+      if (platform === 'Suno AI') return 'เปิดแผ่นเสียง Suno';
+      if (platform === 'YouTube') return 'เปิด YouTube';
+      if (platform === 'Spotify') return 'เปิด Spotify';
+      return 'เปิดลิงก์';
+    }
+
+    function bindAudioContinuousPlay(grid) {
+      const audios = Array.from(grid.querySelectorAll('audio[data-audio-song-id]'));
+
+      audios.forEach((audioEl, idx) => {
+        audioEl.addEventListener('play', () => {
+          audios.forEach(other => {
+            if (other !== audioEl && !other.paused) other.pause();
+          });
+          grid.querySelectorAll('.card.playing-now').forEach(c => c.classList.remove('playing-now'));
+          const parentCard = audioEl.closest('.card');
+          if (parentCard) parentCard.classList.add('playing-now');
+        });
+
+        audioEl.addEventListener('pause', () => {
+          const parentCard = audioEl.closest('.card');
+          if (parentCard && audioEl.ended === false) {
+            parentCard.classList.remove('playing-now');
+          }
+        });
+
+        audioEl.addEventListener('ended', () => {
+          const parentCard = audioEl.closest('.card');
+          if (parentCard) parentCard.classList.remove('playing-now');
+          if (!autoPlayNext) return;
+          const nextAudio = audios[idx + 1];
+          if (nextAudio) {
+            const nextCard = nextAudio.closest('.card');
+            if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            nextAudio.play().catch(() => {});
+          }
+        });
+      });
     }
 
     function renderSongs() {
@@ -943,15 +942,21 @@
       const empty = document.getElementById('emptyState');
       const unlocked = isCurrentProfileUnlocked();
 
-      document.getElementById('countAll').textContent = state.songs.length;
-      document.getElementById('countSuno').textContent = state.songs.filter(s => s.platform === 'Suno AI').length;
-      document.getElementById('countYt').textContent = state.songs.filter(s => s.platform === 'YouTube').length;
-      document.getElementById('countSp').textContent = state.songs.filter(s => s.platform === 'Spotify').length;
+      const enriched = state.songs.map(song => {
+        const safeUrl = parseSafeUrl(song.url);
+        const platform = detectPlatform(song, safeUrl);
+        return { song, safeUrl, platform };
+      });
+
+      document.getElementById('countAll').textContent = enriched.length;
+      document.getElementById('countSuno').textContent = enriched.filter(x => x.platform === 'Suno AI').length;
+      document.getElementById('countYt').textContent = enriched.filter(x => x.platform === 'YouTube').length;
+      document.getElementById('countSp').textContent = enriched.filter(x => x.platform === 'Spotify').length;
 
       const q = searchQuery.trim().toLowerCase();
-      const filtered = state.songs.filter(song => {
-        const matchFilter = currentFilter === 'all' || song.platform === currentFilter;
-        const hay = `${song.title} ${song.artist} ${song.chord} ${song.platform}`.toLowerCase();
+      const filtered = enriched.filter(({ song, platform }) => {
+        const matchFilter = currentFilter === 'all' || platform === currentFilter;
+        const hay = `${song.title} ${song.artist} ${song.chord} ${platform}`.toLowerCase();
         const matchSearch = !q || hay.includes(q);
         return matchFilter && matchSearch;
       });
@@ -963,23 +968,24 @@
       }
       empty.style.display = 'none';
 
-      filtered.forEach(song => {
-        const safeUrl = parseSafeUrl(song.url);
+      filtered.forEach(({ song, safeUrl, platform }) => {
         const card = document.createElement('article');
-        card.className = `card plat-${escapeAttr(song.platform)}`;
+        card.className = `card plat-${escapeAttr(platform)}`;
         card.innerHTML = `
-          <span class="pill ${getPillClass(song.platform)}">${escapeHtml(song.platform)}</span>
+          <span class="pill ${getPillClass(platform)}">${escapeHtml(platform)}</span>
           <h3 class="card-title">${escapeHtml(song.title)}</h3>
           <div class="meta">ศิลปิน: ${escapeHtml(song.artist || '-')}</div>
-          ${song.chord ? `<div class="chord-chip">${escapeHtml(song.chord)}</div>` : ''}
-          ${renderPlayerHtml(song.url)}
+          ${song.chord ? `<div class="chord-scroll">${escapeHtml(song.chord)}</div>` : ''}
+          ${renderPlayerHtml(song.url, song.id)}
           <div class="card-foot">
-            ${safeUrl ? `<a href="${escapeAttr(safeUrl.toString())}" target="_blank" rel="noopener noreferrer"><button type="button" class="cyan-btn">เปิดลิงก์</button></a>` : ''}
+            ${safeUrl ? `<a href="${escapeAttr(safeUrl.toString())}" target="_blank" rel="noopener noreferrer"><button type="button" class="cyan-btn">${escapeHtml(getOpenButtonLabel(platform))}</button></a>` : ''}
             ${unlocked ? `<button type="button" class="danger-btn" data-delete="${escapeAttr(song.id)}">ลบ</button>` : ''}
           </div>
         `;
         grid.appendChild(card);
       });
+
+      bindAudioContinuousPlay(grid);
 
       grid.querySelectorAll('[data-delete]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -999,7 +1005,7 @@
         statusEl.textContent = `ไอดี "${state.profile}" ตั้งรหัส PIN 4 หลักไว้แล้ว`;
         clearBtn.style.display = 'inline-flex';
       } else {
-        statusEl.textContent = `ไอดี "${state.profile}" ยังไม่ได้ตั้งรหัส PIN (กรอก 4 หลักด้านล่างเพื่อเริ่มล็อก)`;
+        statusEl.textContent = `ไอดี "${state.profile}" ยังไม่ได้ตั้งรหัส PIN`;
         clearBtn.style.display = 'none';
       }
     }
@@ -1015,6 +1021,12 @@
     function escapeAttr(str) {
       return escapeHtml(str).replaceAll("'", '&#39;');
     }
+
+    document.getElementById('autoPlayToggleBtn').addEventListener('click', () => {
+      autoPlayNext = !autoPlayNext;
+      localStorage.setItem(AUTO_PLAY_KEY, autoPlayNext ? '1' : '0');
+      renderAutoPlayButton();
+    });
 
     document.getElementById('ownerToggleBtn').addEventListener('click', async () => {
       if (!hasPinForCurrentProfile()) {
@@ -1156,6 +1168,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      renderAutoPlayButton();
       applyUnlockUi();
     });
   </script>
