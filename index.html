@@ -1072,7 +1072,7 @@
             }
         }
 
-        function autoDetectSource() {
+        function autoDetectSource() { 
             const url = document.getElementById('songUrl').value.toLowerCase();
             const platformSelect = document.getElementById('songPlatform');
             const presetSelect = document.getElementById('licensePreset');
@@ -1173,8 +1173,211 @@
                 showToast('กรุณาเลือกไฟล์เสียง (.mp3 หรือ .wav) ก่อนบันทึก', 'error');
                 return;
             }
+        }
 
-           <script>
+            if (editId) {
+                const idx = songs.findIndex(s => s.id === editId);
+                if (idx !== -1) {
+                    songs[idx] = {
+                        ...songs[idx],
+                        title,
+                        artist,
+                        platform,
+                        license,
+                        notes,
+                        url: url || songs[idx].url,
+                        audioData: uploadedAudioDataUrl || songs[idx].audioData
+                    };
+                    showToast('อัปเดตข้อมูลเพลงและคอร์ดเรียบร้อยแล้ว', 'success');
+                }
+            } else {
+                const newSong = {
+                    id: 'track-' + Date.now(),
+                    title,
+                    artist,
+                    platform,
+                    url,
+                    audioData: uploadedAudioDataUrl,
+                    license,
+                    notes,
+                    createdAt: Date.now()
+                };
+                songs.unshift(newSong);
+                showToast('เพิ่มเพลงพร้อมป้ายเครดิตลิขสิทธิ์เรียบร้อย!', 'success');
+            }
+
+            saveSongs();
+            renderSongs();
+            closeAddModal();
+        }
+
+        function editSong(id) {
+            const song = songs.find(s => s.id === id);
+            if (!song) return;
+
+            openAddModal();
+            document.getElementById('modalTitle').textContent = 'แก้ไขข้อมูลเพลง คอร์ด & เครดิต';
+            document.getElementById('editSongId').value = song.id;
+            document.getElementById('songTitle').value = song.title;
+            document.getElementById('songArtist').value = song.artist;
+            document.getElementById('songPlatform').value = song.platform;
+            document.getElementById('licensePreset').value = 'custom';
+            document.getElementById('songLicense').value = song.license;
+            document.getElementById('songNotes').value = song.notes || '';
+
+            if (song.audioData && !song.url) {
+                switchInputMode('file');
+            } else {
+                switchInputMode('url');
+                document.getElementById('songUrl').value = song.url || '';
+            }
+        }
+
+        function deleteSong(id) {
+            songs = songs.filter(s => s.id !== id);
+            saveSongs();
+            renderSongs();
+            showToast('ลบเพลงออกจากคลังแล้ว', 'info');
+        }
+
+        function copyCredit(id) {
+            const song = songs.find(s => s.id === id);
+            if (!song) return;
+
+            const textToCopy = [
+                `🎵 เพลง: ${song.title}`,
+                `🎤 ศิลปิน/ผู้สร้าง: ${song.artist}`,
+                `🛡️ สถานะลิขสิทธิ์ & เครดิต: ${song.license}`,
+                song.url ? `🔗 แหล่งที่มาต้นฉบับ: ${song.url}` : '',
+                `📁 ดูแลและรวบรวมโดย: ${ownerProfile.name}`
+            ].filter(Boolean).join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('คัดลอกเครดิตลิขสิทธิ์และลิงก์ต้นฉบับแล้ว!', 'success');
+        }
+
+        // ==========================================
+        // 7. สำรองข้อมูล Export / Import JSON
+        // ==========================================
+        function openBackupModal() {
+            const modal = document.getElementById('backupModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBackupModal() {
+            const modal = document.getElementById('backupModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportData() {
+            const payload = {
+                owner: ownerProfile,
+                songs: songs,
+                exportedAt: new Date().toISOString()
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `my-music-vault-${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อย', 'success');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed)) {
+                        songs = parsed;
+                    } else if (parsed && Array.isArray(parsed.songs)) {
+                        songs = parsed.songs;
+                        if (parsed.owner && parsed.owner.name) {
+                            ownerProfile = parsed.owner;
+                            saveOwner();
+                            renderOwnerProfile();
+                        }
+                    } else {
+                        showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
+                        return;
+                    }
+                    saveSongs();
+                    renderSongs();
+                    closeBackupModal();
+                    showToast(`นำเข้าข้อมูลสำเร็จ ${songs.length} เพลง`, 'success');
+                } catch (err) {
+                    showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetToDefault() {
+            songs = [...defaultSongs];
+            saveSongs();
+            renderSongs();
+            closeBackupModal();
+            showToast('รีเซ็ตข้อมูลกลับเป็นเพลงตัวอย่างเริ่มต้นแล้ว', 'info');
+        }
+
+        // ==========================================
+        // 8. ระบบแจ้งเตือน Toast & Security Escape
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-500 text-slate-950 font-semibold',
+                error: 'bg-rose-500 text-white font-medium',
+                info: 'bg-slate-800 text-white border border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        window.onload = initApp;
+    </script>
+<script>
   const DB_KEY = "MUSIC_VAULT_PROFILES_V1";
   const EMBEDDED_OWNER_PASS = "594411"; // <-- แก้รหัสล็อกเจ้าของเว็บของคุณตรงนี้ได้เลย
 
@@ -1422,207 +1625,5 @@
 
   window.addEventListener("DOMContentLoaded", initVaultProfileSystem);
 </script>
-            if (editId) {
-                const idx = songs.findIndex(s => s.id === editId);
-                if (idx !== -1) {
-                    songs[idx] = {
-                        ...songs[idx],
-                        title,
-                        artist,
-                        platform,
-                        license,
-                        notes,
-                        url: url || songs[idx].url,
-                        audioData: uploadedAudioDataUrl || songs[idx].audioData
-                    };
-                    showToast('อัปเดตข้อมูลเพลงและคอร์ดเรียบร้อยแล้ว', 'success');
-                }
-            } else {
-                const newSong = {
-                    id: 'track-' + Date.now(),
-                    title,
-                    artist,
-                    platform,
-                    url,
-                    audioData: uploadedAudioDataUrl,
-                    license,
-                    notes,
-                    createdAt: Date.now()
-                };
-                songs.unshift(newSong);
-                showToast('เพิ่มเพลงพร้อมป้ายเครดิตลิขสิทธิ์เรียบร้อย!', 'success');
-            }
-
-            saveSongs();
-            renderSongs();
-            closeAddModal();
-        }
-
-        function editSong(id) {
-            const song = songs.find(s => s.id === id);
-            if (!song) return;
-
-            openAddModal();
-            document.getElementById('modalTitle').textContent = 'แก้ไขข้อมูลเพลง คอร์ด & เครดิต';
-            document.getElementById('editSongId').value = song.id;
-            document.getElementById('songTitle').value = song.title;
-            document.getElementById('songArtist').value = song.artist;
-            document.getElementById('songPlatform').value = song.platform;
-            document.getElementById('licensePreset').value = 'custom';
-            document.getElementById('songLicense').value = song.license;
-            document.getElementById('songNotes').value = song.notes || '';
-
-            if (song.audioData && !song.url) {
-                switchInputMode('file');
-            } else {
-                switchInputMode('url');
-                document.getElementById('songUrl').value = song.url || '';
-            }
-        }
-
-        function deleteSong(id) {
-            songs = songs.filter(s => s.id !== id);
-            saveSongs();
-            renderSongs();
-            showToast('ลบเพลงออกจากคลังแล้ว', 'info');
-        }
-
-        function copyCredit(id) {
-            const song = songs.find(s => s.id === id);
-            if (!song) return;
-
-            const textToCopy = [
-                `🎵 เพลง: ${song.title}`,
-                `🎤 ศิลปิน/ผู้สร้าง: ${song.artist}`,
-                `🛡️ สถานะลิขสิทธิ์ & เครดิต: ${song.license}`,
-                song.url ? `🔗 แหล่งที่มาต้นฉบับ: ${song.url}` : '',
-                `📁 ดูแลและรวบรวมโดย: ${ownerProfile.name}`
-            ].filter(Boolean).join('\n');
-
-            const textarea = document.createElement('textarea');
-            textarea.value = textToCopy;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-
-            showToast('คัดลอกเครดิตลิขสิทธิ์และลิงก์ต้นฉบับแล้ว!', 'success');
-        }
-
-        // ==========================================
-        // 7. สำรองข้อมูล Export / Import JSON
-        // ==========================================
-        function openBackupModal() {
-            const modal = document.getElementById('backupModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeBackupModal() {
-            const modal = document.getElementById('backupModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function exportData() {
-            const payload = {
-                owner: ownerProfile,
-                songs: songs,
-                exportedAt: new Date().toISOString()
-            };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
-            const a = document.createElement('a');
-            a.setAttribute("href", dataStr);
-            a.setAttribute("download", `my-music-vault-${new Date().toISOString().slice(0,10)}.json`);
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อย', 'success');
-        }
-
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (Array.isArray(parsed)) {
-                        songs = parsed;
-                    } else if (parsed && Array.isArray(parsed.songs)) {
-                        songs = parsed.songs;
-                        if (parsed.owner && parsed.owner.name) {
-                            ownerProfile = parsed.owner;
-                            saveOwner();
-                            renderOwnerProfile();
-                        }
-                    } else {
-                        showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
-                        return;
-                    }
-                    saveSongs();
-                    renderSongs();
-                    closeBackupModal();
-                    showToast(`นำเข้าข้อมูลสำเร็จ ${songs.length} เพลง`, 'success');
-                } catch (err) {
-                    showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function resetToDefault() {
-            songs = [...defaultSongs];
-            saveSongs();
-            renderSongs();
-            closeBackupModal();
-            showToast('รีเซ็ตข้อมูลกลับเป็นเพลงตัวอย่างเริ่มต้นแล้ว', 'info');
-        }
-
-        // ==========================================
-        // 8. ระบบแจ้งเตือน Toast & Security Escape
-        // ==========================================
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            
-            const colors = {
-                success: 'bg-emerald-500 text-slate-950 font-semibold',
-                error: 'bg-rose-500 text-white font-medium',
-                info: 'bg-slate-800 text-white border border-slate-700'
-            };
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-exclamation',
-                info: 'fa-circle-info'
-            };
-
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
-            
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function escapeHtml(unsafe) {
-            if (!unsafe) return '';
-            return String(unsafe)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
-
-        window.onload = initApp;
-    </script>
 </body>
 </html>
