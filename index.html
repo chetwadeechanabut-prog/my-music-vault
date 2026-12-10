@@ -486,7 +486,8 @@
     .timer-controls {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
+      flex-wrap: wrap;
     }
 
     .timer-mini-btn {
@@ -496,6 +497,12 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #e0f2fe;
+    }
+
+    .timer-mini-btn.running {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
     }
 
     .card-foot {
@@ -941,6 +948,7 @@
     const LOCAL_SONGS_KEY = 'MY_MUSIC_VAULT_LOCAL_SONGS_V1';
     const LOCAL_PROFILE_KEY = 'MY_MUSIC_VAULT_LOCAL_PROFILE_V1';
     const SAVED_POSITIONS_KEY = 'MY_MUSIC_VAULT_SAVED_POSITIONS_V1';
+    const ACTIVE_TRACKER_KEY = 'MY_MUSIC_VAULT_ACTIVE_TRACKER_V1';
 
     const sb = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -962,17 +970,42 @@
     let resumeAudioOnReturn = null;
 
     let savedSongPositions = {};
+    let activeTrackerState = { songId: '', running: false, baseSec: 0, updatedAt: 0 };
+    let trackerInterval = null;
+
     try {
       const rawPos = localStorage.getItem(SAVED_POSITIONS_KEY);
       if (rawPos) {
         const parsedPos = JSON.parse(rawPos);
         if (parsedPos && typeof parsedPos === 'object') savedSongPositions = parsedPos;
       }
+      const rawTracker = localStorage.getItem(ACTIVE_TRACKER_KEY);
+      if (rawTracker) {
+        const parsedTracker = JSON.parse(rawTracker);
+        if (parsedTracker && typeof parsedTracker === 'object') {
+          activeTrackerState = {
+            songId: String(parsedTracker.songId || ''),
+            running: Boolean(parsedTracker.running),
+            baseSec: Math.max(0, Number(parsedTracker.baseSec || 0)),
+            updatedAt: Number(parsedTracker.updatedAt || Date.now())
+          };
+          if (activeTrackerState.songId && activeTrackerState.running) {
+            const elapsed = Math.max(0, Math.floor((Date.now() - activeTrackerState.updatedAt) / 1000));
+            savedSongPositions[activeTrackerState.songId] = activeTrackerState.baseSec + elapsed;
+          }
+        }
+      }
     } catch {}
 
     function persistSongPositions() {
       try {
         localStorage.setItem(SAVED_POSITIONS_KEY, JSON.stringify(savedSongPositions));
+      } catch {}
+    }
+
+    function persistActiveTracker() {
+      try {
+        localStorage.setItem(ACTIVE_TRACKER_KEY, JSON.stringify(activeTrackerState));
       } catch {}
     }
 
@@ -983,25 +1016,109 @@
       return `${m}:${String(s).padStart(2, '0')}`;
     }
 
-    function setSongSavedPosition(songId, seconds) {
-      if (!songId) return;
-      savedSongPositions[String(songId)] = Math.max(0, Number(seconds) || 0);
+    function getSongSavedPosition(songId) {
+      const sid = String(songId || '');
+      if (!sid) return 0;
+      if (activeTrackerState.songId === sid && activeTrackerState.running) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - activeTrackerState.updatedAt) / 1000));
+        return activeTrackerState.baseSec + elapsed;
+      }
+      return Math.max(0, Number(savedSongPositions[sid] || 0));
+    }
+
+    function setSongSavedPosition(songId, seconds, markRunning) {
+      const sid = String(songId || '');
+      if (!sid) return;
+      const cleanSec = Math.max(0, Number(seconds) || 0);
+      savedSongPositions[sid] = cleanSec;
       persistSongPositions();
+
+      if (typeof markRunning === 'boolean') {
+        activeTrackerState = {
+          songId: sid,
+          running: markRunning,
+          baseSec: cleanSec,
+          updatedAt: Date.now()
+        };
+        persistActiveTracker();
+      } else if (activeTrackerState.songId === sid) {
+        activeTrackerState.baseSec = cleanSec;
+        activeTrackerState.updatedAt = Date.now();
+        persistActiveTracker();
+      }
+
       refreshSongPositionDisplays();
     }
 
-    function getSongSavedPosition(songId) {
-      if (!songId) return 0;
-      return Math.max(0, Number(savedSongPositions[String(songId)] || 0));
+    function syncRunningTrackerNow() {
+      if (!activeTrackerState.songId || !activeTrackerState.running) return;
+      const elapsed = Math.max(0, Math.floor((Date.now() - activeTrackerState.updatedAt) / 1000));
+      const currentTotal = activeTrackerState.baseSec + elapsed;
+      savedSongPositions[activeTrackerState.songId] = currentTotal;
+      activeTrackerState.baseSec = currentTotal;
+      activeTrackerState.updatedAt = Date.now();
+      persistSongPositions();
+      persistActiveTracker();
+    }
+
+    function ensureTrackerLoop() {
+      if (trackerInterval) return;
+      trackerInterval = setInterval(() => {
+        if (activeTrackerState.songId && activeTrackerState.running) {
+          syncRunningTrackerNow();
+          refreshSongPositionDisplays();
+        }
+      }, 1000);
+    }
+
+    function toggleEmbedTracker(songId) {
+      const sid = String(songId || '');
+      if (!sid) return;
+      if (activeTrackerState.songId === sid && activeTrackerState.running) {
+        syncRunningTrackerNow();
+        activeTrackerState.running = false;
+        persistActiveTracker();
+      } else {
+        if (activeTrackerState.songId && activeTrackerState.songId !== sid && activeTrackerState.running) {
+          syncRunningTrackerNow();
+          activeTrackerState.running = false;
+        }
+        const curSec = getSongSavedPosition(sid);
+        activeTrackerState = {
+          songId: sid,
+          running: true,
+          baseSec: curSec,
+          updatedAt: Date.now()
+        };
+        savedSongPositions[sid] = curSec;
+        persistSongPositions();
+        persistActiveTracker();
+        ensureTrackerLoop();
+      }
+      refreshSongPositionDisplays();
+    }
+
+    function adjustSongPosition(songId, deltaSec) {
+      const sid = String(songId || '');
+      if (!sid) return;
+      const cur = getSongSavedPosition(sid);
+      const next = Math.max(0, cur + Number(deltaSec || 0));
+      setSongSavedPosition(sid, next, activeTrackerState.songId === sid ? activeTrackerState.running : undefined);
+      const audioEl = document.querySelector(`audio[data-audio-song-id="${CSS.escape(sid)}"]`);
+      if (audioEl) {
+        try { audioEl.currentTime = next; } catch {}
+      }
     }
 
     function refreshSongPositionDisplays() {
       document.querySelectorAll('.player-box[data-song-id]').forEach(box => {
         const songId = box.getAttribute('data-song-id');
         const audioEl = box.querySelector('audio[data-audio-song-id]');
+        const isEmbed = !audioEl;
         const sec = audioEl
           ? Math.max(Number(audioEl.currentTime || 0), getSongSavedPosition(songId))
           : getSongSavedPosition(songId);
+        const isRunning = isEmbed && activeTrackerState.songId === String(songId) && activeTrackerState.running;
 
         let bar = box.querySelector('.timer-bar');
         if (!bar) {
@@ -1013,15 +1130,37 @@
         bar.innerHTML = `
           <span>เวลาที่บันทึก: <strong>${formatClock(sec)}</strong></span>
           <div class="timer-controls">
-            <button type="button" class="timer-mini-btn" data-reset-pos-id="${escapeAttr(songId)}">↺ รีเซ็ตเป็น 0:00</button>
+            ${isEmbed ? `<button type="button" class="timer-mini-btn ${isRunning ? 'running' : ''}" data-toggle-track-id="${escapeAttr(songId)}">${isRunning ? '⏸ หยุดนับ' : '▶ นับต่อ'}</button>` : ''}
+            <button type="button" class="timer-mini-btn" data-step-pos-id="${escapeAttr(songId)}" data-step="-10">-10วิ</button>
+            <button type="button" class="timer-mini-btn" data-step-pos-id="${escapeAttr(songId)}" data-step="10">+10วิ</button>
+            <button type="button" class="timer-mini-btn" data-reset-pos-id="${escapeAttr(songId)}">↺ 0:00</button>
           </div>
         `;
+      });
+
+      document.querySelectorAll('button[data-toggle-track-id]').forEach(btn => {
+        btn.onclick = () => {
+          const sid = btn.getAttribute('data-toggle-track-id');
+          if (sid) toggleEmbedTracker(sid);
+        };
+      });
+
+      document.querySelectorAll('button[data-step-pos-id]').forEach(btn => {
+        btn.onclick = () => {
+          const sid = btn.getAttribute('data-step-pos-id');
+          const delta = Number(btn.getAttribute('data-step') || 0);
+          if (sid) adjustSongPosition(sid, delta);
+        };
       });
 
       document.querySelectorAll('button[data-reset-pos-id]').forEach(btn => {
         btn.onclick = () => {
           const sid = btn.getAttribute('data-reset-pos-id');
           if (!sid) return;
+          if (activeTrackerState.songId === String(sid)) {
+            activeTrackerState = { songId: sid, running: false, baseSec: 0, updatedAt: Date.now() };
+            persistActiveTracker();
+          }
           delete savedSongPositions[String(sid)];
           persistSongPositions();
           const audioEl = document.querySelector(`audio[data-audio-song-id="${CSS.escape(sid)}"]`);
@@ -1350,6 +1489,9 @@
       songs = loadLocalSongs();
       viewedProfile = loadLocalProfile();
       updateUiState();
+      if (activeTrackerState.songId && activeTrackerState.running) {
+        ensureTrackerLoop();
+      }
 
       if (!sb) return;
 
@@ -1647,6 +1789,7 @@
           savedSongPositions[String(sid)] = Number(el.currentTime.toFixed(2));
         }
       });
+      syncRunningTrackerNow();
       persistSongPositions();
 
       const grid = document.getElementById('songGrid');
@@ -1808,7 +1951,12 @@
             setSongSavedPosition(sid, activeAudioEl.currentTime);
           }
         }
+        syncRunningTrackerNow();
       } else {
+        if (activeTrackerState.songId && activeTrackerState.running) {
+          syncRunningTrackerNow();
+          ensureTrackerLoop();
+        }
         if (resumeAudioOnReturn) {
           const target = resumeAudioOnReturn;
           resumeAudioOnReturn = null;
